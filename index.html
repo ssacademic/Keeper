@@ -254,6 +254,7 @@
       <button class="chip" id="closesheet">Close</button>
     </div>
     <div class="row" id="dangerrow" style="margin-top:26px; border-top:1px solid var(--line); padding-top:14px;"></div>
+    <p style="margin-top:14px; font-size:11px; color:var(--ink-dim)">keeper v14</p>
   </div>
 </div>
 
@@ -378,14 +379,24 @@ function freshDay(dayN){ return { date:new Date().toDateString(), dayN, focus:nu
 
 if(!Array.isArray(I)) I = [];
 I = I.map(it => it.urgency ? it : ({...it, urgency:(it.weight===2?2:1), due: it.due ?? null}));
+const KEEPER_VERSION='v14';
+console.log('keeper', KEEPER_VERSION);
+/* a line is cut off if it ends hanging — dangling connector or open punctuation */
+function isCutoff(t){
+  t=(t||'').replace(/<[^>]*>/g,'').trim();
+  if(!t) return true;
+  if(/[,;:\u2014\u2013-]$/.test(t)) return true;
+  return /\b(and|or|but|so|the|a|an|to|of|in|on|for|with|we|i|it|that|this|before|after|your|my|our|is|are|was|has|have|will|would)$/i.test(t);
+}
 const validDay = D && typeof D==='object' && D.m && typeof D.m==='object' && D.ai && typeof D.ai==='object';
 if(validDay){
-  /* purge cached AI lines that were truncated by earlier versions */
-  for(const k of Object.keys(D.ai)){
-    const t=(D.ai[k]||'').replace(/<[^>]*>/g,'').trim();
-    if(!/[.!?\u2026"'\u201d)]$/.test(t)) delete D.ai[k];
-  }
+  /* heal every cache a truncated line could hide in: moments, triage, and the talk log */
+  for(const k of Object.keys(D.ai)){ if(isCutoff(D.ai[k])) delete D.ai[k]; }
+  if(D.triage && isCutoff(D.triage.text)) D.triage=null;
 }
+const beforePurge=L.length;
+L = L.filter(x=> !(x.k==='ktalk' && x.d && isCutoff(x.d.text)));
+if(L.length!==beforePurge) store.set('keeper.log',L);
 if(!validDay){ D = freshDay((D && D.dayN)||0); }
 else if(D.date !== new Date().toDateString()){ D = freshDay((D.dayN||0)+1); }
 saveAll();
@@ -585,14 +596,15 @@ async function anthropicAsk(sys, contents, maxTok){
 }
 let anthOK=null, aiRoute=null;          /* memoized: one failed probe max, then instant fallbacks */
 function aiReady(){ return !!SET.gkey || anthOK===true; }
+function assertComplete(r){ if(isCutoff(r)) throw new Error('truncated'); return r; }
 async function askAI(sys, contents, maxTok){
   if(SET.gkey && aiRoute!=='anthropic'){
-    try{ const r=await gemini(sys,contents,maxTok); aiRoute='gemini'; return r; }
+    try{ const r=await gemini(sys,contents,maxTok); aiRoute='gemini'; return assertComplete(r); }
     catch(e){ if(!/fetch|network|load failed/i.test(String(e))) throw e; }   /* real API errors surface; only unreachable falls through */
   }
   if(anthOK===false) throw new Error('no mind reachable');
-  try{ const r=await anthropicAsk(sys,contents,maxTok); anthOK=true; aiRoute='anthropic'; return r; }
-  catch(e){ anthOK=false; throw e; }
+  try{ const r=await anthropicAsk(sys,contents,maxTok); anthOK=true; aiRoute='anthropic'; return assertComplete(r); }
+  catch(e){ if(anthOK!==true) anthOK=false; throw e; }
 }
 async function momentText(m,T){
   if(T.vid==='reopen') return T.text;
@@ -1144,6 +1156,7 @@ function seedTalk(){
   if(tlog.children.length) return;
   const today=L.filter(s=>(s.k==='talk'||s.k==='ktalk')&&sameDay(s.t)).slice(-12);
   today.forEach(s=>{
+    if(s.k==='ktalk' && isCutoff(s.d.text)) return;
     talkHist.push({role:s.k==='talk'?'user':'keeper', text:s.d.text});
     tlog.appendChild(el('div', s.k==='talk'?'tu':'tk', esc(s.d.text)));
   });
