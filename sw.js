@@ -1,5 +1,5 @@
 /* keeper service worker — v9 */
-const CACHE = 'keeper-v9';
+const CACHE = 'keeper-v10';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -11,12 +11,19 @@ self.addEventListener('activate', (e) => {
       .then(() => self.clients.claim())
   );
 });
-/* offline-first for the shell, network-first for everything else */
+/* network-first for navigations (so updates ship immediately), cache as offline fallback */
 self.addEventListener('fetch', (e) => {
-  const url = new URL(e.request.url);
-  if (e.request.mode === 'navigate' || SHELL.includes('.' + url.pathname.slice(url.pathname.lastIndexOf('/')))) {
-    e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request)));
+  if (e.request.mode === 'navigate') {
+    e.respondWith(
+      fetch(e.request).then(r => {
+        const copy = r.clone();
+        caches.open(CACHE).then(c => c.put(e.request, copy));
+        return r;
+      }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('./index.html')))
+    );
+    return;
   }
+  e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
 });
 
 /* ---- tiny IndexedDB (shared contract with the page: db "keeper-idb", store "kv") ---- */
