@@ -77,7 +77,7 @@
   #planes{scrollbar-width:none;}
   .plane{
     min-width:100%; height:100%; scroll-snap-align:start;
-    overflow-y:auto; overscroll-behavior:contain;
+    overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y;
     padding:14px 26px calc(env(safe-area-inset-bottom) + 60px);
     display:flex; flex-direction:column;
   }
@@ -222,7 +222,7 @@
     </section>
   </div>
   <nav id="dotsnav">
-    <span data-i="0">mind</span><span data-i="1" class="on">now</span><span data-i="2">talk</span>
+    <span data-i="0">held</span><span data-i="1" class="on">now</span><span data-i="2">talk</span>
   </nav>
 </div>
 
@@ -232,10 +232,9 @@
 <div id="sheet" class="hidden" role="dialog" aria-label="Settings">
   <div class="panel">
     <h2>Settings</h2>
-    <p><b>The mind (optional, free).</b> Paste a Gemini API key from Google AI Studio (free tier, no card)
-       and the keeper truly thinks: it reads your offloads with real-world sense, reasons about order,
-       and converses. Without it, everything still works on memory, timing and honest counting.
-       The key stays in this browser only.</p>
+    <p><b>The mind (optional, free).</b> Get a free key at <b>aistudio.google.com/apikey</b> (Google account, no card),
+       paste it below, Save. The keeper then reads your offloads with real-world sense, reasons about order, and truly converses.
+       Without it, everything still works on memory, timing and honest counting. The key stays in this browser only.</p>
     <label for="gkey">API key (pasted as-is — any format, any provider style)</label>
     <input id="gkey" type="password" placeholder="paste your key" autocomplete="off">
     <label for="gmodel">Model name (free text — I'll strip quotes and spaces for you)</label>
@@ -479,7 +478,7 @@ async function triageText(){
       else why='next';
       return `${i+1}. ${esc(lc(x.text))} \u2014 ${why}.`;
     }).join('<br>');
-    if(!SET.gkey && !hasManualOrder()) text += `<br><span style="opacity:.65;font-size:.8em">my best guess without a mind connected — reorder me in your Mind, or add a free key in ⚙</span>`;
+    if(!SET.gkey && !hasManualOrder()) text += `<br><span style="opacity:.65;font-size:.8em">my simple ordering — overrule me on the held page, or sharpen me in settings</span>`;
   }
   D.triage={fp,text}; saveAll();
   return text;
@@ -719,7 +718,7 @@ async function renderNow(){
   d.remove(); clearNow();
   speakInto(nowStage, text, (node)=>{
     let open=false;
-    const hint=el('div','hint rise','tap the thought \u00b7 \u2039 swipe: your mind \u00b7 talk \u203a');
+    const hint=el('div','hint rise','tap the thought \u00b7 \u2039 held \u00b7 talk \u203a');
     nowStage.appendChild(hint);
     node.addEventListener('click', ()=>{
       if(open) return;
@@ -739,12 +738,13 @@ function unfold(T,m,rec){
       if(rep.act==='capture'){ saveAll(); openDump(); renderAfterglow(m); return; }
       if(rep.act==='shrink'){ saveAll(); return shrinkFlow(rep.it, T.pkey, m); }
       if(rep.act==='reach'){
+        delete D.m[m];                     /* the ask was mine, not the day's — the real moment still comes */
         saveAll();
         enableReach().then(res=>{
           ACK.reachAsked=true; saveAll();
-          if(res==='granted') closeWith(`Good. I'll speak maybe three times a day — one line, and only when it's worth your eyes. For while I'm fully closed: install me to your home screen.`, m);
-          else if(res==='unsupported') closeWith(`This browser won't let me reach out yet — on your phone, install me to the home screen first, then ask again in \u2699.`, m);
-          else closeWith(`Understood — I'll stay summonable only. If you change your mind, it's in \u2699.`, m);
+          if(res==='granted') closeWith(`Good. I'll speak maybe three times a day — one line, only when it's worth your eyes.`);
+          else if(res==='unsupported') closeWith(`This browser won't let me reach out yet — install me to your home screen first, then it's one tap in settings.`);
+          else closeWith(`Understood — I'll stay summonable only. Change your mind any time in settings.`);
         });
         return;
       }
@@ -830,7 +830,7 @@ function renderAfterglow(m){
     r.appendChild(wds);
   }
   nowStage.appendChild(r);
-  nowStage.appendChild(el('div','hint rise','\u2039 your mind \u00b7 talk \u203a'));
+  nowStage.appendChild(el('div','hint rise','\u2039 everything I hold \u00b7 talk \u203a'));
 }
 function closeWith(line,m){
   clearNow();
@@ -859,7 +859,7 @@ function todayWords(){
 function renderMind(){
   mindEl.innerHTML='';
   const dot0=document.querySelector('#dotsnav span[data-i="0"]');
-  if(dot0) dot0.textContent = liveIntents().length ? `mind \u00b7 ${liveIntents().length}` : 'mind';
+  if(dot0) dot0.textContent = liveIntents().length ? `held \u00b7 ${liveIntents().length}` : 'held';
   if(mindNotice){
     const note=el('div','mnote rise', mindNotice);
     note.style.cssText='margin:2px 0 14px;color:var(--ink);font-style:normal;';
@@ -892,8 +892,8 @@ function renderMind(){
   if(order.length){
     const orderNote = el('div','mnote', hasManualOrder()
       ? 'This is your order. <u>Hand it back to me</u> and I\u2019ll re-think it.'
-      : (SET.gkey ? 'Ordered by me, with a real mind behind it. Tap any item to act or overrule me.'
-                  : 'Ordered by deadline, urgency, then waiting time. Tap any item to act or reorder. For real-world sense, add a free key in \u2699.'));
+      : (SET.gkey ? 'My order, with reasons. Tap any item to act, or overrule me.'
+                  : 'My order — deadline first, then urgency, then waiting time. Tap any item to act, or overrule me.'));
     orderNote.style.marginTop='4px';
     if(hasManualOrder()) orderNote.querySelector('u').addEventListener('click', ()=>{ clearManualOrder(); renderMind(); });
     mindEl.appendChild(orderNote);
@@ -905,7 +905,7 @@ function renderMind(){
   }
   mindEl.appendChild(el('div','sect','Patterns I believe'));
   const pats=computePatterns();
-  if(!pats.length) mindEl.appendChild(el('div','mnote','Nothing confident yet. I count quietly — give me days.'));
+  if(!pats.length) mindEl.appendChild(el('div','mnote','Give us a few days together — I\u2019ll start noticing your rhythms.'));
   pats.forEach(p=>mindEl.appendChild(el('div','pitem', esc(p.say[0].toUpperCase()+p.say.slice(1))+` <span class="meta">\u2014 seen ${p.n}\u00d7</span>`)));
   const tw=todayWords();
   if(tw.length){
@@ -914,10 +914,10 @@ function renderMind(){
   }
   mindEl.appendChild(el('div','sect','Anchor'));
   mindEl.appendChild(el('div','pitem', esc(P?P.priority:'')));
-  mindEl.appendChild(el('div','sect','My mind'));
+  mindEl.appendChild(el('div','sect','How sharp I am'));
   mindEl.appendChild(el('div','mnote', SET.gkey
-    ? 'A language model is connected (Gemini, free) \u2014 I read your offloads with real-world sense and truly converse.'
-    : 'No model connected \u2014 I run on memory, timing and honest counting. Free key in \u2699 switches the mind on.'));
+    ? 'Full depth — real conversation, real judgment about what your things are and what they cost to delay.'
+    : 'Quiet mode — perfect memory and honest timing, shallow conversation. Two free minutes in settings makes me sharper, whenever you like.'));
 }
 function renderNowIfIdle(){
   const m=override||realMode();
@@ -933,13 +933,34 @@ function pushT(role,text){
   tlog.appendChild(el('div', role==='user'?'tu rise':'tk rise', esc(text)));
   tlog.parentElement.scrollTop=tlog.parentElement.scrollHeight;
 }
+/* the keeper can answer real questions itself — no model needed for these */
+function localAnswer(v){
+  const s=v.toLowerCase(); const n=firstName(P.name);
+  if(/(what|who) (can|do|are) you|how do you work|\bhelp\b/.test(s))
+    return `I carry things so your head doesn't have to, ${n}. Offload anything with ＋ — I bring back one thing at the right time, in a sane order, and over days I start noticing your patterns. Ask me "what are you holding" whenever.`;
+  if(/what.*(holding|carrying)|my (list|things|stuff)/.test(s)){
+    const live=liveIntents();
+    return live.length
+      ? `Right now: ${live.slice(0,4).map(x=>x.text).join('; ')}${live.length>4?` — and ${live.length-4} more`:''}. All safe with me — the held page has the full order.`
+      : `Nothing at the moment. Your head has handed me nothing — peace, or an oversight.`;
+  }
+  if(/(stress|anxious|anxiety|overwhelm|too much|drowning|exhaust|tired)/.test(s))
+    return `That's heavy, ${n}. Here's what's true: the things are with me, not you. Breathe for one minute, then swipe left — you'll see how little is actually urgent today.`;
+  if(/thank/.test(s)) return `Always, ${n}.`;
+  if(/^(hi|hey|hello|yo)\b/.test(s)) return `Hey, ${n}. I'm here.`;
+  return null;
+}
+let noMindTold=false;
 async function keeperReply(userText){
+  const la = localAnswer(userText);
   if(!SET.gkey){
     sig('held',{text:userText});
-    const turn=talkHist.filter(x=>x.role==='user').length;
-    if(turn<=1) return `Heard — word for word. Say more, or leave it with me. Both count.`;
-    if(turn===2) return `Kept. I'll carry that into tomorrow's timing.`;
-    return `It's mine to hold now. (A free Gemini key in \u2699 and I can actually talk back.)`;
+    if(la) return la;
+    if(!noMindTold){
+      noMindTold=true;
+      return `I've kept that, word for word. Fair warning: deep back-and-forth isn't switched on yet — it's free and takes two minutes in settings, whenever you want me sharper. Everything you tell me is held either way.`;
+    }
+    return ['Held.','Kept — it\u2019s mine now.','With me. Say more, or go live your day.'][Math.floor(Math.random()*3)];
   }
   const sys=`You are "the keeper" — a sharp, warm companion holding the model of one person's life. ${modelSummary()} `
     + `Voice: warm, direct, plain, a little wry is fine, never clinical, no emojis, no lists. `
@@ -969,18 +990,28 @@ function seedTalk(){
     talkHist.push({role:s.k==='talk'?'user':'keeper', text:s.d.text});
     tlog.appendChild(el('div', s.k==='talk'?'tu':'tk', esc(s.d.text)));
   });
-  if(!today.length) tlog.appendChild(el('div','tk', SET.gkey? `I'm listening, ${firstName(P?P.name:'')} — whatever it is.` : `Say anything. I hold it all — and with a free key in \u2699, I talk back properly.`));
+  if(!today.length) tlog.appendChild(el('div','tk', `I'm here, ${firstName(P?P.name:'')}. Tell me anything — I keep all of it.`));
 }
 
 /* ================= planes nav ================= */
 const planes=document.getElementById('planes');
-function goPlane(i){ planes.scrollTo({left: planes.clientWidth*i, behavior:'smooth'}); }
+let curPlane=1;
+function goPlane(i){ curPlane=Math.min(2,Math.max(0,i)); planes.scrollTo({left: planes.clientWidth*curPlane, behavior:'smooth'}); }
 planes.addEventListener('scroll', ()=>{
   const i=Math.round(planes.scrollLeft/planes.clientWidth);
+  curPlane=i;
   document.querySelectorAll('#dotsnav span').forEach((s,j)=>s.classList.toggle('on', j===i));
   if(i===0) renderMind();
   if(i===2) seedTalk();
 });
+/* horizontal swipes are ours (touch-action:pan-y leaves them to us); vertical stays native */
+let tX=0, tY=0, tOn=false;
+planes.addEventListener('touchstart', e=>{ tX=e.touches[0].clientX; tY=e.touches[0].clientY; tOn=true; }, {passive:true});
+planes.addEventListener('touchend', e=>{
+  if(!tOn) return; tOn=false;
+  const dx=e.changedTouches[0].clientX-tX, dy=e.changedTouches[0].clientY-tY;
+  if(Math.abs(dx)>50 && Math.abs(dx)>Math.abs(dy)*1.15) goPlane(curPlane + (dx<0?1:-1));
+}, {passive:true});
 document.querySelectorAll('#dotsnav span').forEach(s=>s.addEventListener('click',()=>goPlane(+s.dataset.i)));
 
 /* ================= offload (dump) ================= */
@@ -1064,12 +1095,17 @@ function askStep(){
     I.push({id:newId(), text:tempP.avoided, urgency:2, due:null, created:Date.now(), status:'live', deferrals:0, lastSurfaced:-1});
     sig('capture',{id:I[I.length-1].id, u:2}); saveAll();
     speakInto(obStage, `That's enough, ${firstName(P.name)}. Three places, one swipe apart:<br>
-      \u2039 <em>your mind</em> — everything I hold, reorder it, act on it \u00b7 <em>now</em> — one thing at the right time \u00b7 <em>talk</em> \u203a<br>
+      \u2039 <em>held</em> — everything I carry for you, in order \u00b7 <em>now</em> — one thing at the right time \u00b7 <em>talk</em> \u203a<br>
       Offload anything, any time, with ＋. Nothing is hidden from you.`, ()=>{
       const r=el('div','replies rise');
       const b=el('button','chip','Begin');
       b.addEventListener('click', ()=>{ obOv.classList.add('hidden'); boot(); });
-      r.appendChild(b);
+      const sharp=el('button','chip quiet','Make me sharper first (free, 2 min)');
+      sharp.addEventListener('click', ()=>{
+        obOv.classList.add('hidden'); boot();
+        document.getElementById('gearbtn').click();
+      });
+      r.append(b, sharp);
       obStage.appendChild(r);
     });
     return;
