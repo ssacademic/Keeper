@@ -128,8 +128,8 @@
   .mact{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;}
   .mact .chip{padding:7px 14px; font-size:13px;}
   .mnote{font-family:var(--sans); font-size:12.5px; color:var(--ink-dim); line-height:1.55; font-style:italic;}
-  .pitem{font-size:16.5px; line-height:1.5; margin-bottom:8px;}
-  .pitem .meta{font-family:var(--sans); font-size:12px; color:var(--ink-dim);}
+  .pitem{font-size:16.5px; line-height:1.5; margin-bottom:14px; border-left:2px solid var(--line); padding-left:12px;}
+  .pitem .meta{font-family:var(--sans); font-size:12px; color:var(--ink-dim); display:block; margin-top:3px;}
   .bigadd{
     display:block; width:100%; text-align:center; margin:4px 0 2px;
     border:1px dashed var(--line); border-radius:14px; padding:14px;
@@ -254,7 +254,7 @@
       <button class="chip" id="closesheet">Close</button>
     </div>
     <div class="row" id="dangerrow" style="margin-top:26px; border-top:1px solid var(--line); padding-top:14px;"></div>
-    <p style="margin-top:14px; font-size:11px; color:var(--ink-dim)">keeper v16</p>
+    <p style="margin-top:14px; font-size:11px; color:var(--ink-dim)">keeper v17</p>
   </div>
 </div>
 
@@ -387,7 +387,7 @@ function freshDay(dayN){ return { date:new Date().toDateString(), dayN, focus:nu
 
 if(!Array.isArray(I)) I = [];
 I = I.map(it => it.urgency ? it : ({...it, urgency:(it.weight===2?2:1), due: it.due ?? null}));
-const KEEPER_VERSION='v16';
+const KEEPER_VERSION='v17';
 console.log('keeper', KEEPER_VERSION);
 /* a line is cut off if it ends hanging — dangling connector or open punctuation */
 function isCutoff(t){
@@ -414,6 +414,7 @@ function saveMem(){ store.set('keeper.mem', MEM); }
 function addMemory(text, kind, src){
   text=(text||'').trim().replace(/\s+/g,' ').slice(0,160);
   if(!text || isCutoff(text)) return false;
+  if(MEM_BANNED.test(text) || MEM_GUILT.test(text)) return false;   /* no self-reference, no guilt ledger — ever */
   const low=text.toLowerCase();
   if(MEM.some(x=>x.text.toLowerCase()===low)) return false;
   MEM.unshift({id:newId(), text, kind:kind||'fact', src:src||'talk', t:Date.now()});
@@ -422,20 +423,30 @@ function addMemory(text, kind, src){
   return true;
 }
 function forgetMemory(id){ MEM=MEM.filter(x=>x.id!==id); saveMem(); }
+const MEM_BANNED=/\b(keeper|the app|connection|session|no real answers|couldn'?t get help|failing (him|her|them|you))\b/i;
+const MEM_GUILT=/^\s*(still\s+)?(hasn'?t|didn'?t|never|failed to|avoided)\b/i;
+/* heal memories written under the old, harsher rules */
+{ const before=MEM.length;
+  MEM=MEM.filter(x=>!MEM_BANNED.test(x.text) && !MEM_GUILT.test(x.text));
+  if(MEM.length!==before) saveMem(); }
 function recentTalk(){
   const t=L.filter(x=>x.k==='talk'&&sameDay(x.t)).slice(-2).map(x=>x.d.text);
   return t.length? ` They said today: "${t.join('" / "')}".` : '';
 }
 /* consolidation — the sleep of the second brain. One call per day, at goodnight. */
 async function distillDay(forDay){
-  const slice=L.filter(x=>x.t>distillTs && ['talk','ktalk','held','answer','state','done','defer','capture','drop','shrink'].includes(x.k));
+  const slice=L.filter(x=>x.t>distillTs && ['talk','held','answer','state','done','defer','capture','drop','shrink'].includes(x.k));   /* never 'ktalk' — the keeper must not distill its own voice into facts about you */
   distillTs=Date.now(); store.set('keeper.distillts', distillTs);
   if(slice.length<3) return;
   const lines=slice.slice(-40).map(x=>`${x.k}: ${x.d? (x.d.text|| (x.d.ans||'') + (x.d.v? ' energy='+x.d.v:'')) : ''}`).join('\n');
   try{
     const out=await askAI(
-      `You are "the keeper". ${modelSummary()} Below are today's raw signals from the person you keep. Distill what a caring mind would retain. `
-      + `Reply ONLY raw JSON, no markdown: {"memories":[up to 3 short facts genuinely worth keeping for months — their people, worries, wins, changes],"carry":"one warm, specific opening line for tomorrow morning (max 22 words) that picks up exactly where today left off"}`,
+      `You are "the keeper". ${modelSummary()} Below are today's raw signals from the person you keep. Distill what a caring friend would privately remember. `
+      + `Reply ONLY raw JSON, no markdown: {"memories":[up to 3 short notes],"carry":"one warm, specific opening line for tomorrow morning, max 22 words, spoken to them"}. `
+      + `Rules for memories: written in second person ("you..." — or naturally about their people: "Maya is your sister"). Warm, dignifying, useful for caring for them later. `
+      + `Keep: facts about their world, people and dates, real wins, what comforts them, what they're wrestling with (named gently). `
+      + `NEVER: record inaction or avoidance ("hasn't touched...", "still didn't..."), keep score of failures, diagnose them, or mention this app, the keeper, connections or sessions. `
+      + `If nothing is genuinely worth months of keeping, return an empty memories list.`,
       [{role:'user',parts:[{text:lines}]}], 300);
     const j=JSON.parse(out.replace(/```json|```/g,'').trim());
     (j.memories||[]).slice(0,3).forEach(t=> addMemory(typeof t==='string'? t : (t&&t.text), 'insight', 'day'));
@@ -1025,9 +1036,13 @@ function closeWith(line,m){
   clearNow();
   speakInto(nowStage, line, (node)=>{
     const next=()=> (m?renderAfterglow(m):renderNow());
-    const dwell=Math.max(3800, 1200 + String(line).replace(/<[^>]*>/g,'').split(/\s+/).length*340);
-    const t=setTimeout(next, dwell);
-    node.addEventListener('click', ()=>{ clearTimeout(t); next(); });
+    const hint=el('div','hint rise','tap when ready');
+    nowStage.appendChild(hint);
+    const words=String(line).replace(/<[^>]*>/g,'').split(/\s+/).length;
+    const t=setTimeout(next, Math.max(14000, words*650));   /* rests; the timeout is only a safety net */
+    const go=()=>{ clearTimeout(t); next(); };
+    node.addEventListener('click', go);
+    hint.addEventListener('click', go);
   }, 350);
 }
 
@@ -1100,11 +1115,11 @@ function renderMind(){
   }
   const pats=computePatterns();
   if(pats.length){
-    mindEl.appendChild(el('div','sect','Patterns I believe'));
+    mindEl.appendChild(el('div','sect',`Patterns I believe \u00b7 ${pats.length}`));
     pats.forEach(p=>mindEl.appendChild(el('div','pitem', esc(p.say[0].toUpperCase()+p.say.slice(1))+` <span class="meta">\u2014 ${p.meta||('seen '+p.n+'\u00d7')}</span>`)));
   }
   if(MEM.length){
-    mindEl.appendChild(el('div','sect','What I know about you'));
+    mindEl.appendChild(el('div','sect',`What I know about you \u00b7 ${MEM.length}`));
     MEM.slice(0,10).forEach(mm=>{
       const row=el('div','pitem', esc(mm.text)+` <span class="meta">\u2014 ${mm.src==='day'?'from your days':'you told me'}</span>`);
       row.style.cursor='pointer';
