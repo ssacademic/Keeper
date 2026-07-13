@@ -234,7 +234,8 @@
     <h2>Settings</h2>
     <p><b>The mind (optional, free).</b> Get a free key at <b>aistudio.google.com/apikey</b> (Google account, no card),
        paste it below, Save. The keeper then reads your offloads with real-world sense, reasons about order, and truly converses.
-       Without it, everything still works on memory, timing and honest counting. The key stays in this browser only.</p>
+       Without it, everything still works on memory, timing and honest counting. The key stays in this browser only.
+       (Inside some previews — like Claude's — a built-in mind answers with no key at all; if talk already talks back, you're set.)</p>
     <label for="gkey">API key (pasted as-is — any format, any provider style)</label>
     <input id="gkey" type="password" placeholder="paste your key" autocomplete="off">
     <label for="gmodel">Model name (free text — I'll strip quotes and spaces for you)</label>
@@ -298,6 +299,7 @@ function timeFor(m){
   return t.getTime();
 }
 function previewBody(m){
+  if(lowDay() && m==='midday') return `Low-tank day — nothing owed. One tiny thing, only if it's kind to you.`;
   const rec=D.m&&D.m[m];
   if(rec && rec.status!=='pending') return null;               /* already handled today */
   if(rec && rec.vid==='triage') return `You're behind on several at once — I've written the order. One look.`;
@@ -344,6 +346,22 @@ async function enableReach(){
   refreshSchedule();
   return 'granted';
 }
+function stateMoment(){
+  const n=firstName(P.name);
+  const text=seedPick([
+    `Quick one, ${n} — how's the tank today?`,
+    `Before anything, ${n}: how are you, actually?`,
+    `${n}. One honest read — how much is in you today?`
+  ],'stateask');
+  const mk=(label,v,line)=>({t:label, ans:'state', v, r:line});
+  return { vid:'state', text,
+    why:`what I ask of you should depend on what you've got. This one answer tunes everything else — and nothing you say here is ever judged or counted against you.`,
+    replies:[
+      mk('Good',3,`Good. Then today can ask a little more of you.`),
+      mk('Okay',2,`Okay is workable. We go steady.`),
+      mk('Running low',1,`Then today we go light. Watch — I'll ask less, and nothing counts against you.`)
+    ]};
+}
 function reachMoment(){
   const n=firstName(P.name);
   return { vid:'reach',
@@ -356,7 +374,7 @@ function reachMoment(){
 }
 function sig(k,d){ L.push({t:Date.now(), k, d:d??null}); if(L.length>800) L=L.slice(-800); store.set('keeper.log',L); }
 function newId(){ return 'i'+Date.now().toString(36)+Math.floor(Math.random()*999); }
-function freshDay(dayN){ return { date:new Date().toDateString(), dayN, focus:null, m:{}, reopened:false, ai:{}, triage:null }; }
+function freshDay(dayN){ return { date:new Date().toDateString(), dayN, focus:null, m:{}, reopened:false, ai:{}, triage:null, state:null, stateSkip:false }; }
 
 if(!Array.isArray(I)) I = [];
 I = I.map(it => it.urgency ? it : ({...it, urgency:(it.weight===2?2:1), due: it.due ?? null}));
@@ -417,7 +435,9 @@ function chooseFocus(){
     const staleness=Math.min(D.dayN-(it.lastSurfaced??-1),7);
     const backoff=it.deferrals>=3?-2:0;
     const dueBonus=(it.due!=null)?Math.max(0,3-(it.due-D.dayN))*2:0;
-    const score=(it.urgency||1)*3+staleness+dueBonus+backoff;
+    const score = lowDay()
+      ? (4-(it.urgency||1))*3 + staleness            /* low tank: the lightest thing wins */
+      : (it.urgency||1)*3 + staleness + dueBonus + backoff;
     if(score>bestScore||(score===bestScore&&it.created<(best?best.created:Infinity))){best=it;bestScore=score;}
   }
   return best;
@@ -430,6 +450,8 @@ function focusIntent(){
 }
 
 /* ================= triage + manual order ================= */
+const WDAYS=['Sundays','Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturdays'];
+function lowDay(){ return !!(D.state && D.state.v===1); }
 function urgentCount(){
   return liveIntents().filter(it=>(it.urgency||1)===3||(it.due!=null&&it.due-D.dayN<=1)).length;
 }
@@ -455,10 +477,10 @@ async function triageText(){
   if(D.triage && D.triage.fp===fp) return D.triage.text;
   const order=mindOrder();
   let text=null;
-  if(SET.gkey && !hasManualOrder()){
+  if(!hasManualOrder() && (SET.gkey || anthOK!==false)){
     try{
       const items=order.map((x,i)=>`${i+1}. "${x.text}" (urgency ${x.urgency||1}${x.due!=null?`, due in ${x.due-D.dayN} day(s)`:''}, waiting ${Math.max(0,Math.round((Date.now()-x.created)/86400000))}d)`).join('\n');
-      const out=await gemini(
+      const out=await askAI(
         `You are "the keeper", a sharp, warm companion. ${modelSummary()} `
         + `The person is behind on several things at once. Produce a triage brief: the smartest order, one short reason each — `
         + `use real-world sense about what each thing IS (what unblocks waiting people, what gets pricier with delay, what can be delegated, batched, or done in two minutes). `
@@ -478,7 +500,7 @@ async function triageText(){
       else why='next';
       return `${i+1}. ${esc(lc(x.text))} \u2014 ${why}.`;
     }).join('<br>');
-    if(!SET.gkey && !hasManualOrder()) text += `<br><span style="opacity:.65;font-size:.8em">my simple ordering — overrule me on the held page, or sharpen me in settings</span>`;
+    if(!aiReady() && !hasManualOrder()) text += `<br><span style="opacity:.65;font-size:.8em">my simple ordering — overrule me on the held page, or sharpen me in settings</span>`;
   }
   D.triage={fp,text}; saveAll();
   return text;
@@ -500,7 +522,10 @@ function computePatterns(){
   const today=new Date().getDay();
   if((days[today]||0)>=2)
     pats.push({key:'doday:'+today, type:'doday', n:days[today],
-      say:`${['Sundays','Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturdays'][today]} are your doing days, by your own record`});
+      say:`${WDAYS[today]} are your doing days, by your own record`});
+  const lows={};
+  L.filter(s=>s.k==='state'&&s.d&&s.d.v===1).forEach(s=>{const w=new Date(s.t).getDay(); lows[w]=(lows[w]||0)+1;});
+  Object.entries(lows).forEach(([w,c])=>{ if(c>=2) pats.push({key:'lowday:'+w, type:'lowday', n:c, say:`${WDAYS[w]} tend to run low for you`}); });
   const opens=L.filter(s=>s.k==='open').slice(-30).map(s=>hourOf(s.t));
   if(opens.length>=5){
     const c={}; opens.forEach(h=>c[h]=(c[h]||0)+1);
@@ -515,25 +540,53 @@ function unackedPattern(types){ return computePatterns().find(p=>types.includes(
 function modelSummary(){
   const pats=computePatterns().map(p=>p.say).join('; ')||'none yet';
   const ints=liveIntents().map(x=>`"${x.text}" (urgency ${x.urgency||1}${x.due!=null?`, due in ${x.due-D.dayN}d`:''}, deferred ${x.deferrals||0}x)`).join('; ')||'none';
-  return `Name: ${P.name}. Anchor priority: "${P.priority}". Chronotype: ${P.chrono}. Holding: ${ints}. Patterns believed: ${pats}. Time of day: ${mode}.`;
+  return `Name: ${P.name}. Anchor priority: "${P.priority}". Chronotype: ${P.chrono}. Holding: ${ints}. Patterns believed: ${pats}. Time of day: ${mode}. Today's energy (self-reported): ${D.state? ['','low','okay','good'][D.state.v] : 'not asked yet'}.`;
 }
 async function gemini(sys, contents, maxTok){
   const key=SET.gkey, model=SET.gmodel||'gemini-2.5-flash';
+  /* 2.5-family models spend maxOutputTokens on internal "thinking" first —
+     without this, short caps return truncated or empty replies */
+  const gen={ maxOutputTokens: Math.max((maxTok||200)*6, 1024), temperature:0.9 };
+  if(/2\.5/.test(model)) gen.thinkingConfig={ thinkingBudget: 0 };
   const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,{
     method:'POST', headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({system_instruction:{parts:[{text:sys}]}, contents, generationConfig:{maxOutputTokens:maxTok||200, temperature:0.9}})
+    body:JSON.stringify({system_instruction:{parts:[{text:sys}]}, contents, generationConfig:gen})
   });
   const data=await res.json();
-  const out=data?.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('').trim();
+  const parts=data?.candidates?.[0]?.content?.parts||[];
+  const out=parts.filter(p=>!p.thought).map(p=>p.text||'').join('').trim();
+  if(!out) throw new Error(data?.candidates?.[0]?.finishReason || data?.error?.message || 'empty');
+  return out;
+}
+async function anthropicAsk(sys, contents, maxTok){
+  const messages=contents.map(c=>({role: c.role==='model'?'assistant':'user', content: c.parts.map(p=>p.text||'').join('\n')}));
+  const res=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({model:'claude-sonnet-4-6', max_tokens:1000, system:sys, messages})
+  });
+  const data=await res.json();
+  const out=(data.content||[]).filter(i=>i.type==='text').map(i=>i.text||'').join('').trim();
   if(!out) throw new Error(data?.error?.message||'empty');
   return out;
 }
+let anthOK=null, aiRoute=null;          /* memoized: one failed probe max, then instant fallbacks */
+function aiReady(){ return !!SET.gkey || anthOK===true; }
+async function askAI(sys, contents, maxTok){
+  if(SET.gkey && aiRoute!=='anthropic'){
+    try{ const r=await gemini(sys,contents,maxTok); aiRoute='gemini'; return r; }
+    catch(e){ if(!/fetch|network|load failed/i.test(String(e))) throw e; }   /* real API errors surface; only unreachable falls through */
+  }
+  if(anthOK===false) throw new Error('no mind reachable');
+  try{ const r=await anthropicAsk(sys,contents,maxTok); anthOK=true; aiRoute='anthropic'; return r; }
+  catch(e){ anthOK=false; throw e; }
+}
 async function momentText(m,T){
-  if(!SET.gkey || T.vid==='reopen') return T.text;
+  if(T.vid==='reopen') return T.text;
+  if(!SET.gkey && anthOK===false) return T.text;
   if(D.ai[m]) return D.ai[m];
   try{
     const plain=T.text.replace(/<br>/g,' ').replace(/<\/?em>/g,'"');
-    const out=await gemini(
+    const out=await askAI(
       `You are "the keeper", a sharp, warm companion. ${modelSummary()} `
       + `Voice: warm, direct, plain, a little wry is fine, no emojis, no lists, no exclamation marks. `
       + `Rewrite the given moment in your own words. Same meaning; keep quoted user phrases verbatim. Max 36 words. Output only the line.`,
@@ -571,11 +624,25 @@ function variantsFor(m){
         why:`hand me anything with ＋ offload, any time. One thing or twenty.`,
         replies:[{t:'Offload now', ans:'cap', act:'capture'}] }];
     }
+    if(lowDay()){
+      const RL=[
+        {t:'Two tiny minutes', ans:'done', r:`There. A win on a low day counts double.`,
+          act:()=>{ f.status='done'; sig('done',{id:f.id}); }},
+        {t:'Rest instead', ans:'rest', r:`Then rest — on a day like this, that IS the task. Everything else is mine.`},
+        {t:'Talk to me', ans:'talk', act:'talk'}
+      ];
+      return [
+        { vid:'dl1', text:`Low-tank day, ${n}. Nothing is owed.<br>If anything at all: ${ue(f.text)} — two minutes, only if it's kind to you.`,
+          why:`you told me the tank is low. On low days my job flips: protect you from the list, not push you through it. Saying no today costs you nothing — I'm not counting.`, replies:RL },
+        { vid:'dl2', text:`Easy today, ${n}. I've got all of it.<br>${ue(f.text)} will still be here when you are.`,
+          why:`pushing on empty just teaches you to dread me. I'd rather wait.`, replies:RL }
+      ];
+    }
     const R=[
       {t:'Did it', ans:'done', r:`Done. Off your head for good — and yes, I'm keeping score of the wins too.`,
         act:()=>{ f.status='done'; sig('done',{id:f.id}); }},
       {t:'Not today', ans:'later', r:`Okay — real answer, no penalty. It's mine until its right day.`,
-        act:()=>{ f.deferrals=(f.deferrals||0)+1; sig('defer',{id:f.id}); }},
+        act:()=>{ if(!lowDay()) f.deferrals=(f.deferrals||0)+1; sig('defer',{id:f.id}); }},
       {t:'Talk to me', ans:'talk', act:'talk'}
     ];
     return [
@@ -588,6 +655,11 @@ function variantsFor(m){
     ];
   }
   if(m==='evening'){
+    if(lowDay()){
+      return [{ vid:'el1', text:`Evening, ${n}. Low days end too — this one's done asking.<br>No reflection homework. Something warm, and bed early.`,
+        why:`recovery is productive. That's physiology, not a comfort line.`,
+        replies:[{t:'Okay', ans:'ok', r:`Good. The day is closed. I'll keep the door.`}] }];
+    }
     return [
       { vid:'e1', text:`Evening, ${n}. Nothing to assign — the day is closing, not opening.<br>Small thing: you haven't played anything you love in a while. Tonight's a good night for it.`,
         why:`a pattern, not a task. Worth noticing.`,
@@ -610,10 +682,12 @@ function variantsFor(m){
   const gn={t:'Goodnight', ans:'night', r:`Goodnight, ${n}. I'll wake up already knowing where we left off.`, act:()=>sig('goodnight')};
   return [
     { vid:'n1', text:`It's late, ${n}.<br>Nothing needs you before morning — I've got all of it${liveIntents().length?` (${liveIntents().length} things, held)`:''}.`,
-      why:`late hours make everything louder than it is. Holding things overnight is the whole job.`, replies:[gn] },
+      why:`late hours make everything louder than it is. Holding things overnight is the whole job.`,
+      replies:[gn, {t:'Unload tomorrow first', ans:'unload', act:'capture'}] },
     { vid:'n2', text:`Still up, ${n}?<br>Whatever you're turning over will be smaller at eight in the morning. Not a saying — chemistry.`,
       why:`tired brains overweight threats. Yours is working too hard at its job.`,
-      replies:[gn, {t:'Can\u2019t sleep', ans:'night', r:`Then don't fight it. Put the day down — it's mine now. Lie there and own nothing.`, act:()=>sig('goodnight')}]}
+      replies:[gn, {t:'Unload tomorrow first', ans:'unload', act:'capture'},
+        {t:'Can\u2019t sleep', ans:'night', r:`Then don't fight it. Put the day down — it's mine now. Lie there and own nothing.`, act:()=>sig('goodnight')}]}
   ];
 }
 function patternMoment(m){
@@ -682,6 +756,7 @@ function momentRec(m){
   if(!D.m[m]){
     let vid;
     if(!ACK.reachAsked && typeof Notification!=='undefined' && Notification.permission==='default'){ vid='reach'; }
+    else if(!D.state && !D.stateSkip && m!=='latenight'){ vid='state'; }
     else if(m==='midday' && urgentCount()>=2){ vid='triage'; }
     else { const pat=patternMoment(m); vid = pat?pat.vid:seedPick(variantsFor(m),m).vid; }
     D.m[m]={vid, status:'pending', ans:null};
@@ -693,6 +768,7 @@ function momentByVid(m,vid){
   if(vid==='reopen') return reopenMoment();
   if(vid==='triage') return triageMoment();
   if(vid==='reach') return reachMoment();
+  if(vid==='state') return stateMoment();
   if(vid && vid.startsWith('pat:')){
     const pm=patternMoment(m);
     if(pm && pm.vid===vid) return pm;
@@ -713,7 +789,11 @@ async function renderNow(){
   const d=el('div','dots','<i></i><i></i><i></i>');
   nowStage.appendChild(d);
   let text;
-  if(T.vid==='triage'){ text=`${firstName(P.name)} — you're behind on several at once. Here's the order:<br>`+await triageText(); }
+  if(T.vid==='triage'){
+    text = lowDay()
+      ? `${firstName(P.name)} — low tank and a full queue. So: only line one exists today. The rest don't:<br>`+await triageText()
+      : `${firstName(P.name)} — you're behind on several at once. Here's the order:<br>`+await triageText();
+  }
   else text=await momentText(m,T);
   d.remove(); clearNow();
   speakInto(nowStage, text, (node)=>{
@@ -734,6 +814,12 @@ function unfold(T,m,rec){
     b.addEventListener('click', ()=>{
       rec.status='answered'; rec.ans=rep.ans;
       sig('answer',{m, ans:rep.ans});
+      if(T.vid==='state'){
+        D.state={v:rep.v, at:Date.now()}; sig('state',{v:rep.v});
+        delete D.m[m]; saveAll();
+        closeWith(rep.r);                 /* the day's real moment follows */
+        return;
+      }
       if(rep.act==='talk'){ saveAll(); goPlane(2); renderAfterglow(m); return; }
       if(rep.act==='capture'){ saveAll(); openDump(); renderAfterglow(m); return; }
       if(rep.act==='shrink'){ saveAll(); return shrinkFlow(rep.it, T.pkey, m); }
@@ -755,7 +841,10 @@ function unfold(T,m,rec){
     r.appendChild(b);
   });
   const leave=el('button','chip quiet','Leave it');
-  leave.addEventListener('click', ()=>{ rec.status='left'; sig('leave',{m}); saveAll(); renderAfterglow(m); });
+  leave.addEventListener('click', ()=>{
+    if(T.vid==='state'){ D.stateSkip=true; delete D.m[m]; saveAll(); renderNow(); return; }
+    rec.status='left'; sig('leave',{m}); saveAll(); renderAfterglow(m);
+  });
   r.appendChild(leave);
   nowStage.appendChild(r);
 }
@@ -793,6 +882,7 @@ function afterglowLine(m){
     if(rec.ans==='drop') return `Dropped and done with. Travel light.`;
     if(rec.ans==='shrink') return `Holding the small version. That's momentum.`;
     if(f&&f.status==='done') return `Done stays done. Enjoy the lighter air.`;
+    if(rec.ans==='rest') return `Resting is today's task. I've got the rest.`;
     if(rec.ans==='later'&&f) return `Holding ${esc(lc(f.text))}. Off your head.`;
     if(rec.ans==='keep') return `Held for its season. Nothing owed today.`;
     if(rec.ans==='talk') return `Heard, and holding.`;
@@ -806,6 +896,7 @@ function afterglowLine(m){
     if(rec.ans==='talk') return `Kept, word for word. The evening is yours.`;
     return `The evening is yours. Nothing more from me tonight.`;
   }
+  if(rec.ans==='unload') return `Tomorrow is written down and mine. Sleep finds you faster this way — that's studied, not hoped.`;
   if(rec.ans==='night') return `Goodnight, ${n}.`;
   return `Here through the night, either way.`;
 }
@@ -829,12 +920,33 @@ function renderAfterglow(m){
     wds.addEventListener('click', ()=>goPlane(0));
     r.appendChild(wds);
   }
+  const say=el('button','chip quiet','Say something \u203a');
+  say.addEventListener('click', ()=>goPlane(2));
+  r.appendChild(say);
   nowStage.appendChild(r);
-  nowStage.appendChild(el('div','hint rise','\u2039 everything I hold \u00b7 talk \u203a'));
+  nowStage.appendChild(el('div','hint rise', nextReturnLine()+' \u00b7 \u2039 everything I hold \u00b7 talk \u203a'));
+}
+function nextReturnLine(){
+  const now=Date.now();
+  for(const m of MODES){
+    const at=timeFor(m);
+    if(at>now){
+      const rec=D.m&&D.m[m];
+      if(!rec || rec.status==='pending'){
+        const t=new Date(at).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+        return `back around ${t}`;
+      }
+    }
+  }
+  return `nothing more today — ${P&&P.chrono==='evenings'?'9:15':'7:45'} tomorrow`;
 }
 function closeWith(line,m){
   clearNow();
-  speakInto(nowStage, line, ()=>{ setTimeout(()=> (m?renderAfterglow(m):renderNow()), 3200); });
+  speakInto(nowStage, line, (node)=>{
+    const next=()=> (m?renderAfterglow(m):renderNow());
+    const t=setTimeout(next, 2600);
+    node.addEventListener('click', ()=>{ clearTimeout(t); next(); });
+  }, 350);
 }
 
 /* ================= MIND plane ================= */
@@ -857,6 +969,7 @@ function todayWords(){
   return out;
 }
 function renderMind(){
+  const keepScroll=mindEl.scrollTop;
   mindEl.innerHTML='';
   const dot0=document.querySelector('#dotsnav span[data-i="0"]');
   if(dot0) dot0.textContent = liveIntents().length ? `held \u00b7 ${liveIntents().length}` : 'held';
@@ -915,9 +1028,10 @@ function renderMind(){
   mindEl.appendChild(el('div','sect','Anchor'));
   mindEl.appendChild(el('div','pitem', esc(P?P.priority:'')));
   mindEl.appendChild(el('div','sect','How sharp I am'));
-  mindEl.appendChild(el('div','mnote', SET.gkey
+  mindEl.appendChild(el('div','mnote', (SET.gkey||anthOK===true)
     ? 'Full depth — real conversation, real judgment about what your things are and what they cost to delay.'
     : 'Quiet mode — perfect memory and honest timing, shallow conversation. Two free minutes in settings makes me sharper, whenever you like.'));
+  mindEl.scrollTop=keepScroll;
 }
 function renderNowIfIdle(){
   const m=override||realMode();
@@ -933,10 +1047,24 @@ function pushT(role,text){
   tlog.appendChild(el('div', role==='user'?'tu rise':'tk rise', esc(text)));
   tlog.parentElement.scrollTop=tlog.parentElement.scrollHeight;
 }
+const HOLDS=[
+  'Held.', 'Kept — word for word.', 'With me now. Say more, or go live your day.',
+  'Added to what I carry. Lighter?', 'I\u2019ve got it. It won\u2019t slip.',
+  'Safe with me. Anything underneath it?', 'Noted in full — your head can let go.',
+  'Carrying it. Go breathe.', 'Mine now. Yours again only if you ask.'
+];
+let lastHold=-1;
+function holdLine(){ let i; do{ i=Math.floor(Math.random()*HOLDS.length); }while(i===lastHold&&HOLDS.length>1); lastHold=i; return HOLDS[i]; }
+
 /* the keeper can answer real questions itself — no model needed for these */
 function localAnswer(v){
   const s=v.toLowerCase(); const n=firstName(P.name);
-  if(/(what|who) (can|do|are) you|how do you work|\bhelp\b/.test(s))
+  if(/what (do|should) i do|what now\b|where do i start|i('m| am) lost/.test(s)){
+    const f=focusIntent();
+    return f? `One thing, ${n}: ${f.text}. Two minutes on it — everything else is mine.`
+            : `Empty your head into me with ＋ up top, and I'll hand you back an order.`;
+  }
+  if(/(what|who) (can|do|are) you|how do(es)? (you|this) work|what is this|\bhelp\b/.test(s))
     return `I carry things so your head doesn't have to, ${n}. Offload anything with ＋ — I bring back one thing at the right time, in a sane order, and over days I start noticing your patterns. Ask me "what are you holding" whenever.`;
   if(/what.*(holding|carrying)|my (list|things|stuff)/.test(s)){
     const live=liveIntents();
@@ -946,30 +1074,37 @@ function localAnswer(v){
   }
   if(/(stress|anxious|anxiety|overwhelm|too much|drowning|exhaust|tired)/.test(s))
     return `That's heavy, ${n}. Here's what's true: the things are with me, not you. Breathe for one minute, then swipe left — you'll see how little is actually urgent today.`;
+  if(/how are (you|u)\b|how('s| is) it going/.test(s))
+    return `Steady — I don't tire, and carrying your things is the good kind of weight. More to the point: how are you?`;
+  if(/who (made|built|created) you/.test(s))
+    return `Someone who thought heads deserve lighter days. But I answer to you — and everything stays on this phone.`;
+  if(/(urgent|due) (today|now)|what('s| is) urgent|anything urgent/.test(s)){
+    const u=liveIntents().filter(x=>(x.urgency||1)===3||(x.due!=null&&x.due-D.dayN<=1));
+    return u.length? `Urgent today: ${u.map(x=>x.text).join('; ')}. The rest can breathe.` : `Nothing urgent today, ${n}. Rare air — enjoy it.`;
+  }
   if(/thank/.test(s)) return `Always, ${n}.`;
   if(/^(hi|hey|hello|yo)\b/.test(s)) return `Hey, ${n}. I'm here.`;
   return null;
 }
-let noMindTold=false;
+let errTold=false;
 async function keeperReply(userText){
   const la = localAnswer(userText);
-  if(!SET.gkey){
-    sig('held',{text:userText});
-    if(la) return la;
-    if(!noMindTold){
-      noMindTold=true;
-      return `I've kept that, word for word. Fair warning: deep back-and-forth isn't switched on yet — it's free and takes two minutes in settings, whenever you want me sharper. Everything you tell me is held either way.`;
-    }
-    return ['Held.','Kept — it\u2019s mine now.','With me. Say more, or go live your day.'][Math.floor(Math.random()*3)];
-  }
   const sys=`You are "the keeper" — a sharp, warm companion holding the model of one person's life. ${modelSummary()} `
     + `Voice: warm, direct, plain, a little wry is fine, never clinical, no emojis, no lists. `
     + `Hard rule: ONE BREATH — one to two short sentences, under 40 words. `
     + `You may gently disagree. Never assign tasks at night. Never guilt. `
     + `If they seem in real distress, say so plainly and suggest a person they trust — don't play therapist.`;
   const contents=talkHist.map(x=>({role:x.role==='keeper'?'model':'user', parts:[{text:x.text}]}));
-  try{ return await gemini(sys, contents, 200); }
-  catch(e){ return `The line to my longer thoughts is down (${String(e.message||e).slice(0,60)}). But I heard you, and I'm keeping it.`; }
+  try{ return await askAI(sys, contents, 200); }
+  catch(e){
+    sig('held',{text:userText});
+    if(la) return la;                              /* the keeper still answers what it genuinely knows */
+    if(!errTold){
+      errTold=true;
+      return `I can't reach my longer thoughts from here — but everything you say is held, word for word, and the rest of me works fine.`;
+    }
+    return holdLine();
+  }
 }
 async function sendTalk(){
   const inp=document.getElementById('tinput');
@@ -981,6 +1116,14 @@ async function sendTalk(){
   d.remove();
   pushT('keeper',reply); sig('ktalk',{text:reply});
 }
+const PH_BASE=['say anything','how are you, really?','what\u2019s on your mind?','what\u2019s going on?','anything you\u2019re carrying?','vent, plan, wonder — all fine'];
+const PH_NIGHT=['can\u2019t sleep?','what\u2019s keeping you up?'];
+setInterval(()=>{
+  const inp=document.getElementById('tinput');
+  if(!inp || inp.value || document.activeElement===inp) return;
+  const arr=((override||realMode())==='latenight')? PH_NIGHT.concat(PH_BASE) : PH_BASE;
+  inp.placeholder=arr[Math.floor(Date.now()/9000)%arr.length];
+},9000);
 document.getElementById('tsend').addEventListener('click', sendTalk);
 document.getElementById('tinput').addEventListener('keydown', e=>{ if(e.key==='Enter') sendTalk(); });
 function seedTalk(){
@@ -999,6 +1142,7 @@ let curPlane=1;
 function goPlane(i){ curPlane=Math.min(2,Math.max(0,i)); planes.scrollTo({left: planes.clientWidth*curPlane, behavior:'smooth'}); }
 planes.addEventListener('scroll', ()=>{
   const i=Math.round(planes.scrollLeft/planes.clientWidth);
+  if(i===curPlane) return;                 /* mid-swipe scroll events no longer thrash the DOM */
   curPlane=i;
   document.querySelectorAll('#dotsnav span').forEach((s,j)=>s.classList.toggle('on', j===i));
   if(i===0) renderMind();
@@ -1025,9 +1169,9 @@ function heuristicParse(v){
   });
 }
 async function parseDump(v){
-  if(SET.gkey){
+  if(SET.gkey || anthOK!==false){
     try{
-      const out=await gemini(
+      const out=await askAI(
         `Extract the separate things this person is offloading. For each, judge real-world urgency `
         + `(1 low, 2 normal, 3 urgent — use sense: flight prices rise, waiting bosses beat groceries, errands batch) `
         + `and days_until_due (integer or null). Reply ONLY a JSON array [{"text":"...","urgency":2,"days_until_due":null}]. No prose, no markdown.`,
@@ -1046,7 +1190,10 @@ const dumpOv=document.getElementById('dump'), dumpStage=document.getElementById(
 function openDump(){
   dumpStage.innerHTML='';
   dumpOv.classList.remove('hidden');
-  dumpStage.appendChild(el('div','thought', `Empty your head.<br><span style="font-size:.65em;color:var(--ink-dim)">one thing or twenty — one per line. I'll work out what's urgent.</span>`));
+  const night=(override||realMode())==='latenight';
+  dumpStage.appendChild(el('div','thought', night
+    ? `Empty tomorrow out of your head.<br><span style="font-size:.65em;color:var(--ink-dim)">the more specific, the faster you'll sleep — I hold it all till morning.</span>`
+    : `Empty your head.<br><span style="font-size:.65em;color:var(--ink-dim)">one thing or twenty — one per line. I'll work out what's urgent.</span>`));
   const box=el('textarea',null); box.id='dumpbox';
   box.placeholder='book flight for the 24th\nupdate boss \u2014 urgent\ngroceries\n\u2026';
   dumpStage.appendChild(box);
@@ -1096,7 +1243,7 @@ function askStep(){
     sig('capture',{id:I[I.length-1].id, u:2}); saveAll();
     speakInto(obStage, `That's enough, ${firstName(P.name)}. Three places, one swipe apart:<br>
       \u2039 <em>held</em> — everything I carry for you, in order \u00b7 <em>now</em> — one thing at the right time \u00b7 <em>talk</em> \u203a<br>
-      Offload anything, any time, with ＋. Nothing is hidden from you.`, ()=>{
+      Offload anything, any time, with ＋. Nothing is hidden from you — and everything stays on this phone unless you choose to make me sharper.`, ()=>{
       const r=el('div','replies rise');
       const b=el('button','chip','Begin');
       b.addEventListener('click', ()=>{ obOv.classList.add('hidden'); boot(); });
