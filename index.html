@@ -78,7 +78,7 @@
   .plane{
     min-width:100%; height:100%; scroll-snap-align:start;
     overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y;
-    padding:14px 26px calc(env(safe-area-inset-bottom) + 60px);
+    padding:14px 26px calc(env(safe-area-inset-bottom) + 88px);
     display:flex; flex-direction:column;
   }
   #now{justify-content:center;}
@@ -115,7 +115,7 @@
   /* MIND plane */
   .sect{
     font-family:var(--sans); font-size:11px; letter-spacing:.14em; text-transform:uppercase;
-    color:var(--ink-dim); margin:24px 0 10px;
+    color:var(--ink-dim); margin:20px 0 9px;
   }
   .sect:first-child{margin-top:6px;}
   .mitem{
@@ -232,14 +232,14 @@
 <div id="sheet" class="hidden" role="dialog" aria-label="Settings">
   <div class="panel">
     <h2>Settings</h2>
-    <p><b>The mind (optional, free).</b> Get a free key at <b>aistudio.google.com/apikey</b> (Google account, no card),
+    <p><b>The mind (optional, free).</b> Get a free key from <b>Google AI Studio</b> at <b>aistudio.google.com/apikey</b> (Google account, no card),
        paste it below, Save. The keeper then reads your offloads with real-world sense, reasons about order, and truly converses.
        Without it, everything still works on memory, timing and honest counting. The key stays in this browser only.
        (Inside some previews — like Claude's — a built-in mind answers with no key at all; if talk already talks back, you're set.)</p>
     <label for="gkey">API key (pasted as-is — any format, any provider style)</label>
     <input id="gkey" type="password" placeholder="paste your key" autocomplete="off">
-    <label for="gmodel">Model name (free text — I'll strip quotes and spaces for you)</label>
-    <input id="gmodel" type="text" placeholder="gemini-2.5-flash">
+    <label for="gmodel">Model name (free text — default gemini-3.1-flash-lite)</label>
+    <input id="gmodel" type="text" placeholder="gemini-3.1-flash-lite">
     <p style="margin-top:18px"><b>Reaching you.</b> Notifications arrive at morning, midday and evening — one line each, only if that moment is still unanswered. Install to your home screen for delivery while I'm closed (Android/Chrome fully; iOS needs the app at least backgrounded until the v9b push server).</p>
     <div class="row">
       <button class="chip" id="reachbtn">Let me reach you</button>
@@ -254,7 +254,7 @@
       <button class="chip" id="closesheet">Close</button>
     </div>
     <div class="row" id="dangerrow" style="margin-top:26px; border-top:1px solid var(--line); padding-top:14px;"></div>
-    <p style="margin-top:14px; font-size:11px; color:var(--ink-dim)">keeper v14</p>
+    <p style="margin-top:14px; font-size:11px; color:var(--ink-dim)">keeper v16</p>
   </div>
 </div>
 
@@ -347,6 +347,14 @@ async function enableReach(){
   refreshSchedule();
   return 'granted';
 }
+function carryMoment(){
+  return { vid:'carry', text: esc(CARRY.text),
+    why:`last night didn't just vanish — I slept on it for you. This is where we left off.`,
+    replies:[
+      {t:'On it', ans:'onit', r:`Good. I'll be quiet — you know where I am.`},
+      {t:'Not this morning', ans:'skip', r:`Fine by me. It keeps — that's my whole job.`}
+    ]};
+}
 function stateMoment(){
   const n=firstName(P.name);
   const text=seedPick([
@@ -373,13 +381,13 @@ function reachMoment(){
       {t:'Not yet', ans:'noreach', r:`Fair. The offer stands in \u2699 whenever you're ready.`, act:()=>{ ACK.reachAsked=true; }}
     ]};
 }
-function sig(k,d){ L.push({t:Date.now(), k, d:d??null}); if(L.length>800) L=L.slice(-800); store.set('keeper.log',L); }
+function sig(k,d){ L.push({t:Date.now(), k, d:d??null}); if(L.length>800) L=L.slice(-800); store.set('keeper.log',L); if(k==='goodnight') setTimeout(()=>{ try{ distillDay(D.dayN+1); }catch(e){} }, 50); }
 function newId(){ return 'i'+Date.now().toString(36)+Math.floor(Math.random()*999); }
 function freshDay(dayN){ return { date:new Date().toDateString(), dayN, focus:null, m:{}, reopened:false, ai:{}, triage:null, state:null, stateSkip:false }; }
 
 if(!Array.isArray(I)) I = [];
 I = I.map(it => it.urgency ? it : ({...it, urgency:(it.weight===2?2:1), due: it.due ?? null}));
-const KEEPER_VERSION='v14';
+const KEEPER_VERSION='v16';
 console.log('keeper', KEEPER_VERSION);
 /* a line is cut off if it ends hanging — dangling connector or open punctuation */
 function isCutoff(t){
@@ -397,6 +405,44 @@ if(validDay){
 const beforePurge=L.length;
 L = L.filter(x=> !(x.k==='ktalk' && x.d && isCutoff(x.d.text)));
 if(L.length!==beforePurge) store.set('keeper.log',L);
+
+/* ============ durable memory: what a brain keeps ============ */
+let MEM = store.get('keeper.mem')||[];                 /* [{id,text,kind,src,t}] */
+let CARRY = store.get('keeper.carry')||null;           /* {text, forDay} — tomorrow's opening thread */
+let distillTs = store.get('keeper.distillts')||0;
+function saveMem(){ store.set('keeper.mem', MEM); }
+function addMemory(text, kind, src){
+  text=(text||'').trim().replace(/\s+/g,' ').slice(0,160);
+  if(!text || isCutoff(text)) return false;
+  const low=text.toLowerCase();
+  if(MEM.some(x=>x.text.toLowerCase()===low)) return false;
+  MEM.unshift({id:newId(), text, kind:kind||'fact', src:src||'talk', t:Date.now()});
+  if(MEM.length>60) MEM=MEM.slice(0,60);
+  saveMem(); sig('mem',{text});
+  return true;
+}
+function forgetMemory(id){ MEM=MEM.filter(x=>x.id!==id); saveMem(); }
+function recentTalk(){
+  const t=L.filter(x=>x.k==='talk'&&sameDay(x.t)).slice(-2).map(x=>x.d.text);
+  return t.length? ` They said today: "${t.join('" / "')}".` : '';
+}
+/* consolidation — the sleep of the second brain. One call per day, at goodnight. */
+async function distillDay(forDay){
+  const slice=L.filter(x=>x.t>distillTs && ['talk','ktalk','held','answer','state','done','defer','capture','drop','shrink'].includes(x.k));
+  distillTs=Date.now(); store.set('keeper.distillts', distillTs);
+  if(slice.length<3) return;
+  const lines=slice.slice(-40).map(x=>`${x.k}: ${x.d? (x.d.text|| (x.d.ans||'') + (x.d.v? ' energy='+x.d.v:'')) : ''}`).join('\n');
+  try{
+    const out=await askAI(
+      `You are "the keeper". ${modelSummary()} Below are today's raw signals from the person you keep. Distill what a caring mind would retain. `
+      + `Reply ONLY raw JSON, no markdown: {"memories":[up to 3 short facts genuinely worth keeping for months — their people, worries, wins, changes],"carry":"one warm, specific opening line for tomorrow morning (max 22 words) that picks up exactly where today left off"}`,
+      [{role:'user',parts:[{text:lines}]}], 300);
+    const j=JSON.parse(out.replace(/```json|```/g,'').trim());
+    (j.memories||[]).slice(0,3).forEach(t=> addMemory(typeof t==='string'? t : (t&&t.text), 'insight', 'day'));
+    if(j.carry && !isCutoff(j.carry)){ CARRY={text:String(j.carry).slice(0,180), forDay}; store.set('keeper.carry',CARRY); }
+    store.set('keeper.distilled', forDay);
+  }catch(e){ /* no mind reachable — the raw log still holds everything */ }
+}
 if(!validDay){ D = freshDay((D && D.dayN)||0); }
 else if(D.date !== new Date().toDateString()){ D = freshDay((D.dayN||0)+1); }
 saveAll();
@@ -544,12 +590,16 @@ function computePatterns(){
   const lows={};
   L.filter(s=>s.k==='state'&&s.d&&s.d.v===1).forEach(s=>{const w=new Date(s.t).getDay(); lows[w]=(lows[w]||0)+1;});
   Object.entries(lows).forEach(([w,c])=>{ if(c>=2) pats.push({key:'lowday:'+w, type:'lowday', n:c, say:`${WDAYS[w]} tend to run low for you`}); });
-  const opens=L.filter(s=>s.k==='open').slice(-30).map(s=>hourOf(s.t));
-  if(opens.length>=5){
-    const c={}; opens.forEach(h=>c[h]=(c[h]||0)+1);
-    const top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];
-    if(top[1]>=3) pats.push({key:'showup', type:'showup', n:top[1], hour:+top[0], say:`you tend to show up around ${(+top[0])%24}:00`});
-  }
+  /* opens are deduped to one per hour per day — testing sessions can't inflate this */
+  const dayHours={};
+  L.filter(s=>s.k==='open').slice(-200).forEach(s=>{
+    const d=new Date(s.t), h=d.getHours();
+    (dayHours[h]=dayHours[h]||new Set()).add(d.toDateString());
+  });
+  let bestH=null, bestDays=0;
+  for(const [h,set] of Object.entries(dayHours)){ if(set.size>bestDays){ bestDays=set.size; bestH=+h; } }
+  if(bestDays>=3) pats.push({key:'showup', type:'showup', n:bestDays, hour:bestH,
+    say:`you tend to show up around ${bestH}:00`, meta:`${bestDays} different days`});
   return pats;
 }
 function unackedPattern(types){ return computePatterns().find(p=>types.includes(p.type)&&!ACK[p.key])||null; }
@@ -558,10 +608,13 @@ function unackedPattern(types){ return computePatterns().find(p=>types.includes(
 function modelSummary(){
   const pats=computePatterns().map(p=>p.say).join('; ')||'none yet';
   const ints=liveIntents().map(x=>`"${x.text}" (urgency ${x.urgency||1}${x.due!=null?`, due in ${x.due-D.dayN}d`:''}, deferred ${x.deferrals||0}x)`).join('; ')||'none';
-  return `Name: ${P.name}. Anchor priority: "${P.priority}". Chronotype: ${P.chrono}. Holding: ${ints}. Patterns believed: ${pats}. Time of day: ${mode}. Today's energy (self-reported): ${D.state? ['','low','okay','good'][D.state.v] : 'not asked yet'}.`;
+  return `Name: ${P.name}. Anchor priority: "${P.priority}". Chronotype: ${P.chrono}. Holding: ${ints}. Patterns believed: ${pats}. Time of day: ${mode}. Today's energy (self-reported): ${D.state? ['','low','okay','good'][D.state.v] : 'not asked yet'}.`
+    + ` Known about them: ${MEM.slice(0,8).map(x=>x.text).join('; ')||'little yet — early days'}.`
+    + ((CARRY&&CARRY.forDay===D.dayN)? ` Where we left off: ${CARRY.text}` : '')
+    + recentTalk();
 }
 async function gemini(sys, contents, maxTok, _noThink){
-  const key=SET.gkey, model=SET.gmodel||'gemini-2.5-flash';
+  const key=SET.gkey, model=SET.gmodel||'gemini-3.1-flash-lite';
   /* thinking models spend maxOutputTokens on internal thoughts first — disable it for
      one-liner jobs on ANY model, and retry once without the flag if a model rejects it */
   const gen={ maxOutputTokens: Math.max((maxTok||200)*8, 2048), temperature:0.9 };
@@ -607,7 +660,7 @@ async function askAI(sys, contents, maxTok){
   catch(e){ if(anthOK!==true) anthOK=false; throw e; }
 }
 async function momentText(m,T){
-  if(T.vid==='reopen') return T.text;
+  if(T.vid==='reopen' || T.vid==='carry') return T.text;
   if(!SET.gkey && anthOK===false) return T.text;
   if(D.ai[m]) return D.ai[m];
   try{
@@ -783,6 +836,7 @@ function momentRec(m){
     let vid;
     if(!ACK.reachAsked && typeof Notification!=='undefined' && Notification.permission==='default'){ vid='reach'; }
     else if(!D.state && !D.stateSkip && m!=='latenight'){ vid='state'; }
+    else if(m==='morning' && CARRY && CARRY.forDay===D.dayN && !isCutoff(CARRY.text)){ vid='carry'; }
     else if(m==='midday' && urgentCount()>=2){ vid='triage'; }
     else { const pat=patternMoment(m); vid = pat?pat.vid:seedPick(variantsFor(m),m).vid; }
     D.m[m]={vid, status:'pending', ans:null};
@@ -795,6 +849,7 @@ function momentByVid(m,vid){
   if(vid==='triage') return triageMoment();
   if(vid==='reach') return reachMoment();
   if(vid==='state') return stateMoment();
+  if(vid==='carry') return carryMoment();
   if(vid && vid.startsWith('pat:')){
     const pm=patternMoment(m);
     if(pm && pm.vid===vid) return pm;
@@ -970,7 +1025,8 @@ function closeWith(line,m){
   clearNow();
   speakInto(nowStage, line, (node)=>{
     const next=()=> (m?renderAfterglow(m):renderNow());
-    const t=setTimeout(next, 2600);
+    const dwell=Math.max(3800, 1200 + String(line).replace(/<[^>]*>/g,'').split(/\s+/).length*340);
+    const t=setTimeout(next, dwell);
     node.addEventListener('click', ()=>{ clearTimeout(t); next(); });
   }, 350);
 }
@@ -1014,15 +1070,15 @@ function renderMind(){
     const duel=it.due!=null?(it.due-D.dayN<=0?' \u00b7 due today':` \u00b7 due in ${it.due-D.dayN}d`):'';
     const age=Math.max(0,Math.round((Date.now()-it.created)/86400000));
     card.appendChild(el('div','t',(idx+1)+'. '+esc(it.text)));
-    card.appendChild(el('div','meta',`${ulab}${duel} \u00b7 in ${age===0?'today':age+'d ago'}${it.deferrals?` \u00b7 deferred ${it.deferrals}x`:''}${D.focus===it.id?' \u00b7 today\u2019s one':''}`));
+    card.appendChild(el('div','meta',`${ulab}${duel} \u00b7 ${age===0?'new today':'held '+age+'d'}${it.deferrals?` \u00b7 deferred ${it.deferrals}x`:''}${D.focus===it.id?' \u00b7 today\u2019s one':''}`));
     if(expandedId===it.id){
       const acts=el('div','mact');
       const mk=(t,fn,quiet)=>{const b=el('button','chip'+(quiet?' quiet':''),t); b.addEventListener('click',(e)=>{e.stopPropagation(); fn();}); return b;};
       acts.appendChild(mk('Do now',()=>{ D.focus=it.id; it.lastSurfaced=D.dayN; saveAll(); expandedId=null; renderMind(); renderNowIfIdle(); }));
-      acts.appendChild(mk('Done \u2713',()=>{ it.status='done'; sig('done',{id:it.id}); D.triage=null; saveAll(); expandedId=null; renderMind(); }));
+      acts.appendChild(mk('Done \u2713',()=>{ it.status='done'; sig('done',{id:it.id}); D.triage=null; saveAll(); expandedId=null; mindNotice=`Done — ${liveIntents().length} still with me.`; renderMind(); }));
       if(idx>0) acts.appendChild(mk('\u2191 Up',()=>{ const o=mindOrder(); [o[idx-1],o[idx]]=[o[idx],o[idx-1]]; setManualOrder(o); renderMind(); }));
       if(idx<order.length-1) acts.appendChild(mk('\u2193 Later',()=>{ const o=mindOrder(); o.splice(idx,1); o.push(it); setManualOrder(o); renderMind(); }));
-      acts.appendChild(mk('Drop',()=>{ it.status='dropped'; sig('drop',{id:it.id}); D.triage=null; saveAll(); expandedId=null; renderMind(); }, true));
+      acts.appendChild(mk('Drop',()=>{ it.status='dropped'; sig('drop',{id:it.id}); D.triage=null; saveAll(); expandedId=null; mindNotice='Dropped. Travel light.'; renderMind(); }, true));
       card.appendChild(acts);
     }
     card.addEventListener('click', ()=>{ expandedId = expandedId===it.id? null: it.id; renderMind(); });
@@ -1037,26 +1093,41 @@ function renderMind(){
     if(hasManualOrder()) orderNote.querySelector('u').addEventListener('click', ()=>{ clearManualOrder(); renderMind(); });
     mindEl.appendChild(orderNote);
   }
-  const doneN=I.filter(x=>x.status==='done').length, dropN=I.filter(x=>x.status==='dropped').length;
-  if(doneN||dropN){
-    mindEl.appendChild(el('div','sect','The record'));
-    mindEl.appendChild(el('div','mnote',`${doneN} done, ${dropN} let go. Both count.`));
-  }
-  mindEl.appendChild(el('div','sect','Patterns I believe'));
-  const pats=computePatterns();
-  if(!pats.length) mindEl.appendChild(el('div','mnote','Give us a few days together — I\u2019ll start noticing your rhythms.'));
-  pats.forEach(p=>mindEl.appendChild(el('div','pitem', esc(p.say[0].toUpperCase()+p.say.slice(1))+` <span class="meta">\u2014 seen ${p.n}\u00d7</span>`)));
   const tw=todayWords();
   if(tw.length){
     mindEl.appendChild(el('div','sect','Today, between us'));
     tw.forEach(t=>mindEl.appendChild(el('div','mnote', esc(t))));
   }
-  mindEl.appendChild(el('div','sect','Anchor'));
-  mindEl.appendChild(el('div','pitem', esc(P?P.priority:'')));
-  mindEl.appendChild(el('div','sect','How sharp I am'));
-  mindEl.appendChild(el('div','mnote', (SET.gkey||anthOK===true)
-    ? 'Full depth — real conversation, real judgment about what your things are and what they cost to delay.'
-    : 'Quiet mode — perfect memory and honest timing, shallow conversation. Two free minutes in settings makes me sharper, whenever you like.'));
+  const pats=computePatterns();
+  if(pats.length){
+    mindEl.appendChild(el('div','sect','Patterns I believe'));
+    pats.forEach(p=>mindEl.appendChild(el('div','pitem', esc(p.say[0].toUpperCase()+p.say.slice(1))+` <span class="meta">\u2014 ${p.meta||('seen '+p.n+'\u00d7')}</span>`)));
+  }
+  if(MEM.length){
+    mindEl.appendChild(el('div','sect','What I know about you'));
+    MEM.slice(0,10).forEach(mm=>{
+      const row=el('div','pitem', esc(mm.text)+` <span class="meta">\u2014 ${mm.src==='day'?'from your days':'you told me'}</span>`);
+      row.style.cursor='pointer';
+      row.addEventListener('click', ()=>{
+        if(row.querySelector('.chip')) return;
+        const f=el('button','chip quiet','Forget this');
+        f.style.marginLeft='8px';
+        f.addEventListener('click',(e)=>{ e.stopPropagation(); forgetMemory(mm.id); renderMind(); });
+        row.appendChild(f);
+      });
+      mindEl.appendChild(row);
+    });
+  }
+  if(!pats.length && !MEM.length){
+    mindEl.appendChild(el('div','mnote','As days pass, the patterns I notice and the things I keep about you will appear here. Say \u201cremember \u2026\u201d in talk to start one yourself.'));
+  }
+  const doneN=I.filter(x=>x.status==='done').length, dropN=I.filter(x=>x.status==='dropped').length;
+  const foot=el('div','mnote',
+    `anchor \u00b7 ${esc(P?P.priority:'')}`
+    + (doneN||dropN? ` \u2014 ${doneN} done, ${dropN} let go` : '')
+    + ` \u2014 ${(SET.gkey||anthOK===true)?'full depth':'quiet mode; sharpen in \u2699'}`);
+  foot.style.cssText='margin-top:30px;opacity:.75;';
+  mindEl.appendChild(foot);
   mindEl.scrollTop=keepScroll;
 }
 function renderNowIfIdle(){
@@ -1085,6 +1156,21 @@ function holdLine(){ let i; do{ i=Math.floor(Math.random()*HOLDS.length); }while
 /* the keeper can answer real questions itself — no model needed for these */
 function localAnswer(v){
   const s=v.toLowerCase(); const n=firstName(P.name);
+  const rm=v.match(/^\s*remember(?: that)?\s+(.+)/i);
+  if(rm) return addMemory(rm[1],'fact','talk')
+    ? `Remembered, for good: \u201c${rm[1].trim()}\u201d. Say \u201cforget \u2026\u201d and it's gone.`
+    : `Already knew that one — it's safe with me.`;
+  const fg=v.match(/^\s*forget(?: that| about)?\s+(.+)/i);
+  if(fg){
+    const q=fg[1].toLowerCase().trim();
+    const hit=MEM.find(x=>x.text.toLowerCase().includes(q));
+    if(hit){ forgetMemory(hit.id); return `Forgotten. Gone like it never was.`; }
+    return `I don't have that one — nothing to forget.`;
+  }
+  if(/what do you (know|remember) about me/.test(s))
+    return MEM.length
+      ? `What I carry about you: ${MEM.slice(0,6).map(x=>x.text).join('; ')}. The full list lives on the held page — one tap forgets any of it.`
+      : `Only what you've handed me so far — your anchor and your things. Tell me \u201cremember \u2026\u201d and I keep it for good; the rest I distill each night.`;
   if(/what (do|should) i do|what now\b|where do i start|i('m| am) lost/.test(s)){
     const f=focusIntent();
     return f? `One thing, ${n}: ${f.text}. Two minutes on it — everything else is mine.`
@@ -1148,8 +1234,8 @@ setInterval(()=>{
   const inp=document.getElementById('tinput');
   if(!inp || inp.value || document.activeElement===inp) return;
   const arr=((override||realMode())==='latenight')? PH_NIGHT.concat(PH_BASE) : PH_BASE;
-  inp.placeholder=arr[Math.floor(Date.now()/9000)%arr.length];
-},9000);
+  inp.placeholder=arr[Math.floor(Date.now()/13000)%arr.length];
+},13000);
 document.getElementById('tsend').addEventListener('click', sendTalk);
 document.getElementById('tinput').addEventListener('keydown', e=>{ if(e.key==='Enter') sendTalk(); });
 function seedTalk(){
@@ -1378,6 +1464,7 @@ document.getElementById('reachbtn').addEventListener('click', async ()=>{
 });
 function boot(){
   sig('open');
+  if(store.get('keeper.distilled')!==D.dayN) distillDay(D.dayN);   /* missed goodnight? consolidate on waking */
   renderMind();
   renderNow();
   seedTalk();
