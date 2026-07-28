@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>keeper</title>
 <link rel="manifest" href="./manifest.webmanifest">
-<meta name="theme-color" content="#131518">
+<meta name="theme-color" content="#0f1113">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="./icon-192.png">
@@ -14,1502 +14,1135 @@
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#131518; --glow:#c9c4b8; --ink:#efece5; --ink-dim:#8f8c85;
-    --chip:#ffffff14; --chip-ink:#d8d5cd; --line:#ffffff1c;
-    --serif:'Newsreader', Georgia, serif;
-    --sans:ui-sans-serif, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --bg:#0f1113; --card:#16191c; --card2:#1b1f23;
+    --ink:#e9e7e3; --dim:#9aa0a6; --faint:#5f666c;
+    --line:#ffffff14; --line2:#ffffff22;
+    --accent:#d9a468; --accent-dim:#d9a46833;
+    --ok:#7fb069; --urg:#e07a5f;
+    --sans:ui-sans-serif,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',sans-serif;
+    --serif:'Newsreader',Georgia,serif;
+    --r:14px;
   }
-  [data-time="morning"]  { --bg:#10141b; --glow:#b9cfe2; --ink:#f1f0ea; --ink-dim:#8b939e; }
-  [data-time="midday"]   { --bg:#131518; --glow:#cdc7b8; --ink:#efece5; --ink-dim:#8f8c85; }
-  [data-time="evening"]  { --bg:#17120d; --glow:#d9a468; --ink:#f2ebe0; --ink-dim:#9a8a76; }
-  [data-time="latenight"]{ --bg:#0a0a0e; --glow:#6f6a8f; --ink:#c9c6cf; --ink-dim:#6e6b78; }
+  [data-time="morning"]{ --accent:#8fb8d9; }
+  [data-time="midday"] { --accent:#d9c68a; }
+  [data-time="evening"]{ --accent:#d9a468; }
+  [data-time="latenight"]{ --accent:#9a8fc4; }
 
-  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;
-    scrollbar-width:thin; scrollbar-color:#ffffff24 transparent;}
-  ::-webkit-scrollbar{width:5px; height:5px;}
-  ::-webkit-scrollbar-thumb{background:#ffffff24; border-radius:3px;}
-  ::-webkit-scrollbar-track{background:transparent;}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  ::-webkit-scrollbar{width:0;height:0;}
   html,body{height:100%;}
   body{
-    background:var(--bg); color:var(--ink);
-    font-family:var(--serif); font-weight:300;
-    transition:background 1.6s ease, color 1.6s ease;
-    overflow:hidden;
+    background:var(--bg); color:var(--ink); font-family:var(--sans);
+    font-size:16px; line-height:1.45; overflow:hidden;
+    -webkit-font-smoothing:antialiased;
   }
-  #glow{
-    position:fixed; left:50%; top:38%; width:130vmin; height:130vmin;
-    transform:translate(-50%,-50%);
-    background:radial-gradient(circle, var(--glow) 0%, transparent 62%);
-    opacity:.10; filter:blur(30px); pointer-events:none;
-    animation:breath 7s ease-in-out infinite;
-    transition:background 1.6s ease; z-index:0;
-  }
-  @keyframes breath{
-    0%,100%{opacity:.07; transform:translate(-50%,-50%) scale(1);}
-    50%{opacity:.13; transform:translate(-50%,-50%) scale(1.05);}
-  }
-  @media (prefers-reduced-motion:reduce){
-    #glow{animation:none; opacity:.09;}
-    .rise{animation:none !important; opacity:1 !important; transform:none !important;}
-  }
+  #app{max-width:560px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;position:relative;}
 
-  #frame{position:relative; height:100dvh; max-width:520px; margin:0 auto; display:flex; flex-direction:column; z-index:1;}
+  /* header */
   header{
-    display:flex; align-items:center; gap:10px;
-    padding:calc(env(safe-area-inset-top) + 16px) 22px 10px;
-    font-family:var(--sans); font-size:11px; letter-spacing:.14em;
-    text-transform:uppercase; color:var(--ink-dim);
+    display:flex;align-items:center;gap:10px;flex-shrink:0;
+    padding:calc(env(safe-area-inset-top) + 12px) 18px 10px;
   }
-  #daylabel{flex:1;}
-  .hbtn{
-    border:1px solid var(--line); border-radius:999px; padding:6px 13px;
-    background:none; color:var(--chip-ink); font-family:var(--sans); font-size:13px;
-    cursor:pointer; line-height:1;
+  header .brand{font-family:var(--serif);font-size:19px;font-weight:400;letter-spacing:.01em;}
+  header .sub{font-size:12px;color:var(--faint);margin-left:2px;}
+  header .sp{flex:1;}
+  .iconbtn{
+    width:38px;height:38px;border-radius:50%;border:1px solid var(--line);
+    background:none;color:var(--dim);font-size:16px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;
   }
-  .hbtn:focus-visible{outline:1px solid var(--glow); outline-offset:2px;}
+  .iconbtn:active{background:var(--card2);}
 
-  /* the three planes */
-  #planes{
-    flex:1; display:flex; overflow-x:auto; overflow-y:hidden;
-    scroll-snap-type:x mandatory; scroll-behavior:smooth;
+  /* panes */
+  #panes{flex:1;overflow:hidden;position:relative;}
+  .pane{
+    position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;
+    padding:4px 18px 130px;display:none;
   }
-  #planes::-webkit-scrollbar{display:none;}
-  #planes{scrollbar-width:none;}
-  .plane{
-    min-width:100%; height:100%; scroll-snap-align:start;
-    overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y;
-    padding:14px 26px calc(env(safe-area-inset-bottom) + 88px);
-    display:flex; flex-direction:column;
-  }
-  #now{justify-content:center;}
-  #dotsnav{
-    position:absolute; bottom:calc(env(safe-area-inset-bottom) + 14px); left:0; right:0;
-    display:flex; justify-content:center; gap:22px; z-index:3;
-    font-family:var(--sans); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase;
-  }
-  #dotsnav span{color:var(--ink-dim); opacity:.5; cursor:pointer; transition:opacity .3s;}
-  #dotsnav span.on{opacity:1; color:var(--ink);}
+  .pane.on{display:block;}
 
-  .rise{opacity:0; transform:translateY(10px); animation:rise .8s ease forwards;}
-  @keyframes rise{to{opacity:1; transform:none;}}
-
-  /* NOW plane */
-  .thought{font-size:clamp(24px,6.4vw,32px); line-height:1.42; cursor:pointer; letter-spacing:.005em;}
-  .thought em{font-style:italic;}
-  .after{font-size:clamp(19px,5vw,23px); color:var(--ink-dim); font-style:italic; line-height:1.5;}
-  .why{margin-top:20px; font-size:16px; line-height:1.5; font-style:italic; color:var(--ink-dim);}
-  .replies{margin-top:24px; display:flex; flex-wrap:wrap; gap:10px;}
-  .chip{
-    font-family:var(--sans); font-size:14px; color:var(--chip-ink);
-    background:var(--chip); border:1px solid var(--line); border-radius:999px;
-    padding:10px 18px; cursor:pointer;
+  /* keeper moment */
+  .moment{
+    background:linear-gradient(160deg,var(--card2),var(--card));
+    border:1px solid var(--line);border-left:3px solid var(--accent);
+    border-radius:var(--r);padding:18px 18px 16px;margin:6px 0 20px;
   }
-  .chip.quiet{background:none; border-color:transparent; color:var(--ink-dim);}
-  .chip:active{background:#ffffff26;}
-  .hint{font-family:var(--sans); font-size:12px; color:var(--ink-dim); letter-spacing:.06em; margin-top:30px; opacity:.75;}
-  .dots{display:inline-flex; gap:5px; margin-top:8px;}
-  .dots i{width:5px; height:5px; border-radius:50%; background:var(--ink-dim); animation:blink 1.2s infinite ease-in-out;}
-  .dots i:nth-child(2){animation-delay:.18s;} .dots i:nth-child(3){animation-delay:.36s;}
-  @keyframes blink{0%,80%,100%{opacity:.25;} 40%{opacity:.9;}}
+  .moment .say{font-family:var(--serif);font-size:21px;line-height:1.45;font-weight:300;}
+  .moment .say em{font-style:italic;}
+  .moment .why{
+    font-family:var(--serif);font-style:italic;font-size:15px;color:var(--dim);
+    margin-top:12px;line-height:1.5;display:none;
+  }
+  .moment.open .why{display:block;}
+  .moment .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}
+  .moment .tapme{font-size:12px;color:var(--faint);margin-top:12px;}
+  .btn{
+    font-family:var(--sans);font-size:14px;padding:9px 15px;border-radius:999px;
+    border:1px solid var(--line2);background:var(--card2);color:var(--ink);cursor:pointer;
+    min-height:38px;
+  }
+  .btn:active{background:#ffffff1a;}
+  .btn.primary{background:var(--accent);color:#14100b;border-color:transparent;font-weight:600;}
+  .btn.ghost{background:none;border-color:transparent;color:var(--dim);}
 
-  /* MIND plane */
+  /* section headers */
   .sect{
-    font-family:var(--sans); font-size:11px; letter-spacing:.14em; text-transform:uppercase;
-    color:var(--ink-dim); margin:20px 0 9px;
+    display:flex;align-items:center;gap:8px;margin:22px 0 8px;
+    font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);
   }
-  .sect:first-child{margin-top:6px;}
-  .mitem{
-    border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:10px;
-    cursor:pointer; transition:border-color .25s;
+  .sect .n{color:var(--faint);opacity:.7;}
+  .sect .line{flex:1;height:1px;background:var(--line);}
+
+  /* items */
+  .item{
+    display:flex;align-items:flex-start;gap:12px;padding:13px 14px;
+    background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;
   }
-  .mitem.focus{border-color:var(--glow);}
-  .mitem .t{font-size:18px; line-height:1.45;}
-  .mitem .meta{font-family:var(--sans); font-size:12px; color:var(--ink-dim); margin-top:4px;}
-  .mact{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;}
-  .mact .chip{padding:7px 14px; font-size:13px;}
-  .mnote{font-family:var(--sans); font-size:12.5px; color:var(--ink-dim); line-height:1.55; font-style:italic;}
-  .pitem{font-size:16.5px; line-height:1.5; margin-bottom:14px; border-left:2px solid var(--line); padding-left:12px;}
-  .pitem .meta{font-family:var(--sans); font-size:12px; color:var(--ink-dim); display:block; margin-top:3px;}
-  .bigadd{
-    display:block; width:100%; text-align:center; margin:4px 0 2px;
-    border:1px dashed var(--line); border-radius:14px; padding:14px;
-    background:none; color:var(--chip-ink); font-family:var(--serif); font-size:17px; cursor:pointer;
+  .item.focus{border-color:var(--accent-dim);box-shadow:inset 2px 0 0 var(--accent);}
+  .item.over{border-color:#e07a5f44;}
+  .box{
+    width:22px;height:22px;border-radius:50%;border:1.5px solid var(--faint);
+    flex-shrink:0;margin-top:1px;cursor:pointer;display:flex;align-items:center;
+    justify-content:center;font-size:12px;color:transparent;transition:.15s;
+  }
+  .box:active{transform:scale(.9);}
+  .item.done .box{background:var(--ok);border-color:var(--ok);color:#0f1113;}
+  .item.done .txt{text-decoration:line-through;color:var(--faint);}
+  .mid{flex:1;min-width:0;cursor:pointer;}
+  .txt{font-size:16px;line-height:1.4;word-break:break-word;}
+  .meta{font-size:12.5px;color:var(--dim);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap;}
+  .meta .due.over{color:var(--urg);}
+  .meta .due.today{color:var(--accent);}
+  .pill{
+    font-size:11px;padding:2px 7px;border-radius:5px;background:#ffffff10;color:var(--dim);
+  }
+  .pill.urg{background:#e07a5f22;color:var(--urg);}
+  .drag{color:var(--faint);font-size:15px;padding:2px 4px;cursor:grab;user-select:none;}
+
+  /* quick add */
+  #quick{
+    position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 58px);
+    max-width:560px;margin:0 auto;padding:8px 14px;
+    background:linear-gradient(to top,var(--bg) 62%,transparent);
+  }
+  #quickrow{
+    display:flex;align-items:center;gap:8px;background:var(--card2);
+    border:1px solid var(--line2);border-radius:999px;padding:6px 6px 6px 16px;
+  }
+  #qin{
+    flex:1;background:none;border:none;outline:none;color:var(--ink);
+    font-family:var(--sans);font-size:16px;min-width:0;padding:8px 0;
+  }
+  #qin::placeholder{color:var(--faint);}
+  #qgo{
+    width:36px;height:36px;border-radius:50%;border:none;background:var(--accent);
+    color:#14100b;font-size:17px;cursor:pointer;flex-shrink:0;font-weight:700;
+  }
+  #qhint{font-size:11px;color:var(--faint);text-align:center;margin-top:6px;height:14px;}
+
+  /* tabs */
+  nav{
+    flex-shrink:0;display:flex;border-top:1px solid var(--line);
+    padding-bottom:env(safe-area-inset-bottom);background:var(--bg);
+  }
+  nav button{
+    flex:1;background:none;border:none;color:var(--faint);font-family:var(--sans);
+    font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:11px 4px 12px;
+    cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;
+  }
+  nav button .ic{font-size:17px;line-height:1;}
+  nav button.on{color:var(--ink);}
+  nav button.on .ic{color:var(--accent);}
+  nav .badge{
+    font-size:10px;background:var(--accent);color:#14100b;border-radius:999px;
+    padding:0 5px;font-weight:700;margin-left:4px;
   }
 
-  /* TALK plane */
-  #talk{display:flex; flex-direction:column;}
-  #tlog{flex:1; display:flex; flex-direction:column; justify-content:flex-end; gap:14px; padding-bottom:16px;}
-  .tu{align-self:flex-end; max-width:85%; font-size:17px; font-style:italic; color:var(--ink-dim); text-align:right; line-height:1.5;}
-  .tk{align-self:flex-start; max-width:92%; font-size:19px; line-height:1.5;}
-  #trow{display:flex; gap:10px; padding-bottom:6px;}
-  #trow input{
-    flex:1; background:none; border:none; border-bottom:1px solid var(--line);
-    color:var(--ink); font-family:var(--serif); font-size:18px; padding:8px 2px; outline:none; min-width:0;
-  }
-  #trow input:focus{border-bottom-color:var(--glow);}
-  #trow button{
-    background:none; border:1px solid var(--line); border-radius:999px;
-    color:var(--ink); font-family:var(--sans); font-size:14px; padding:8px 16px; cursor:pointer; flex-shrink:0;
-  }
+  /* talk */
+  #tlog{display:flex;flex-direction:column;gap:12px;padding-top:8px;}
+  .tu{align-self:flex-end;max-width:85%;background:var(--card2);border-radius:16px 16px 4px 16px;padding:10px 14px;font-size:15px;}
+  .tk{align-self:flex-start;max-width:92%;font-family:var(--serif);font-size:18px;line-height:1.5;padding:2px 2px;}
+  .dots{display:inline-flex;gap:5px;padding:8px 0;}
+  .dots i{width:6px;height:6px;border-radius:50%;background:var(--faint);animation:bl 1.2s infinite;}
+  .dots i:nth-child(2){animation-delay:.18s}.dots i:nth-child(3){animation-delay:.36s}
+  @keyframes bl{0%,80%,100%{opacity:.25}40%{opacity:.9}}
 
-  /* onboarding + capture overlays */
-  .overlay{
-    position:fixed; inset:0; background:var(--bg); z-index:8;
-    display:flex; flex-direction:column; justify-content:center;
-    padding:0 28px; max-width:520px; margin:0 auto;
-    transition:background 1.6s ease;
+  /* toast */
+  #toast{
+    position:absolute;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 120px);
+    background:var(--card2);border:1px solid var(--line2);border-radius:12px;
+    padding:12px 14px;display:none;align-items:center;gap:12px;z-index:20;
+    box-shadow:0 8px 30px #0009;
   }
-  .overlay.modal{background:#000000d6;}
-  .overlay .panelbox{
-    background:var(--bg); border:1px solid var(--line); border-radius:18px; padding:24px;
-  }
-  #inputrow{display:flex; gap:10px; margin-top:28px;}
-  #inputrow input{
-    flex:1; background:none; border:none; border-bottom:1px solid var(--line);
-    color:var(--ink); font-family:var(--serif); font-size:19px; padding:8px 2px; outline:none; min-width:0;
-  }
-  #inputrow input:focus{border-bottom-color:var(--glow);}
-  #inputrow button{
-    background:none; border:1px solid var(--line); border-radius:999px;
-    color:var(--ink); font-family:var(--sans); font-size:14px; padding:8px 18px; cursor:pointer; flex-shrink:0;
-  }
-  #dumpbox{
-    margin-top:22px; width:100%; min-height:140px; background:none;
-    border:1px solid var(--line); border-radius:12px; padding:14px;
-    color:var(--ink); font-family:var(--serif); font-size:18px; line-height:1.55;
-    outline:none; resize:vertical;
-  }
-  #dumpbox:focus{border-color:var(--glow);}
+  #toast.on{display:flex;}
+  #toast .msg{flex:1;font-size:14px;}
+  #toast button{background:none;border:none;color:var(--accent);font-size:14px;font-weight:600;cursor:pointer;padding:4px;}
 
-  /* settings sheet */
-  #sheet{position:fixed; inset:0; background:#000000c0; z-index:10; display:flex; align-items:flex-end; justify-content:center;}
-  #sheet .panel{
-    width:100%; max-width:520px; background:var(--bg);
-    border-top:1px solid var(--line); border-radius:18px 18px 0 0;
-    padding:24px 26px calc(env(safe-area-inset-bottom) + 28px);
-    font-family:var(--sans); font-size:14px; color:var(--chip-ink);
-    max-height:82dvh; overflow-y:auto;
+  /* sheets */
+  .sheet{position:fixed;inset:0;background:#000000c4;z-index:30;display:none;align-items:flex-end;justify-content:center;}
+  .sheet.on{display:flex;}
+  .sheet .panel{
+    width:100%;max-width:560px;background:var(--bg);border-top:1px solid var(--line2);
+    border-radius:18px 18px 0 0;padding:20px 18px calc(env(safe-area-inset-bottom) + 22px);
+    max-height:88dvh;overflow-y:auto;
   }
-  #sheet h2{font-family:var(--serif); font-weight:300; font-size:21px; color:var(--ink); margin-bottom:4px;}
-  #sheet p{color:var(--ink-dim); font-size:12.5px; line-height:1.55; margin:8px 0 14px;}
-  #sheet label{display:block; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-dim); margin:14px 0 6px;}
-  #sheet input{
-    width:100%; background:none; border:1px solid var(--line); border-radius:10px;
-    color:var(--ink); font-family:var(--sans); font-size:14px; padding:10px 12px; outline:none;
+  .sheet h2{font-family:var(--serif);font-weight:400;font-size:20px;margin-bottom:12px;}
+  .sheet label{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin:16px 0 6px;}
+  .sheet input[type=text],.sheet input[type=password],.sheet textarea{
+    width:100%;background:var(--card);border:1px solid var(--line2);border-radius:10px;
+    color:var(--ink);font-family:var(--sans);font-size:16px;padding:11px 12px;outline:none;
   }
-  #sheet input:focus{border-color:var(--glow);}
-  #sheet .row{display:flex; gap:10px; margin-top:18px; flex-wrap:wrap;}
+  .sheet input:focus,.sheet textarea:focus{border-color:var(--accent);}
+  .sheet p{font-size:13px;color:var(--dim);line-height:1.55;margin:8px 0;}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;}
+  .chipset{display:flex;gap:8px;flex-wrap:wrap;}
+  .chipset .btn.sel{border-color:var(--accent);color:var(--accent);}
+
+  /* onboarding */
+  #ob{position:fixed;inset:0;background:var(--bg);z-index:40;display:none;flex-direction:column;justify-content:center;padding:0 26px;max-width:560px;margin:0 auto;}
+  #ob.on{display:flex;}
+  #ob .q{font-family:var(--serif);font-size:26px;line-height:1.4;font-weight:300;}
+  #ob input{width:100%;background:none;border:none;border-bottom:1px solid var(--line2);color:var(--ink);font-size:19px;padding:10px 2px;outline:none;margin-top:24px;font-family:var(--sans);}
+  #ob input:focus{border-color:var(--accent);}
+  .empty{color:var(--faint);font-size:14px;padding:14px 2px;line-height:1.6;}
   .hidden{display:none !important;}
 </style>
 </head>
 <body data-time="midday">
-<div id="glow"></div>
-<div id="frame">
+<div id="app">
   <header>
-    <span id="daylabel"></span>
-    <button class="hbtn" id="addbtn" aria-label="Offload something">＋ offload</button>
-    <button class="hbtn" id="gearbtn" aria-label="Settings">⚙</button>
+    <div>
+      <div class="brand">keeper</div>
+      <div class="sub" id="datesub"></div>
+    </div>
+    <div class="sp"></div>
+    <button class="iconbtn" id="searchbtn" aria-label="Search">⌕</button>
+    <button class="iconbtn" id="gearbtn" aria-label="Settings">⚙</button>
   </header>
-  <div id="planes">
-    <section class="plane" id="mind" aria-label="Your mind"></section>
-    <section class="plane" id="now" aria-label="Now"></section>
-    <section class="plane" id="talk" aria-label="Talk">
+
+  <div id="panes">
+    <section class="pane on" id="p-today"></section>
+    <section class="pane" id="p-all"></section>
+    <section class="pane" id="p-talk">
       <div id="tlog"></div>
-      <div id="trow">
-        <input id="tinput" placeholder="say anything" autocomplete="off" enterkeyhint="send">
-        <button id="tsend" aria-label="send">&rarr;</button>
-      </div>
     </section>
   </div>
-  <nav id="dotsnav">
-    <span data-i="0">held</span><span data-i="1" class="on">now</span><span data-i="2">talk</span>
+
+  <div id="quick">
+    <div id="quickrow">
+      <input id="qin" placeholder="add anything…" autocomplete="off" enterkeyhint="done">
+      <button id="qgo" aria-label="Add">＋</button>
+    </div>
+    <div id="qhint"></div>
+  </div>
+
+  <div id="toast"><span class="msg"></span><button id="undo">Undo</button></div>
+
+  <nav>
+    <button class="on" data-p="0"><span class="ic">◉</span><span>Today</span></button>
+    <button data-p="1"><span class="ic">☰</span><span id="alllabel">Everything</span></button>
+    <button data-p="2"><span class="ic">✎</span><span>Talk</span></button>
   </nav>
 </div>
 
-<div id="ob" class="overlay hidden"><div id="obstage"></div></div>
-<div id="dump" class="overlay modal hidden"><div class="panelbox" id="dumpstage"></div></div>
-
-<div id="sheet" class="hidden" role="dialog" aria-label="Settings">
-  <div class="panel">
-    <h2>Settings</h2>
-    <p><b>The mind (optional, free).</b> Get a free key from <b>Google AI Studio</b> at <b>aistudio.google.com/apikey</b> (Google account, no card),
-       paste it below, Save. The keeper then reads your offloads with real-world sense, reasons about order, and truly converses.
-       Without it, everything still works on memory, timing and honest counting. The key stays in this browser only.
-       (Inside some previews — like Claude's — a built-in mind answers with no key at all; if talk already talks back, you're set.)</p>
-    <label for="gkey">API key (pasted as-is — any format, any provider style)</label>
-    <input id="gkey" type="password" placeholder="paste your key" autocomplete="off">
-    <label for="gmodel">Model name (free text — default gemini-3.1-flash-lite)</label>
-    <input id="gmodel" type="text" placeholder="gemini-3.1-flash-lite">
-    <p style="margin-top:18px"><b>Reaching you.</b> Notifications arrive at morning, midday and evening — one line each, only if that moment is still unanswered. Install to your home screen for delivery while I'm closed (Android/Chrome fully; iOS needs the app at least backgrounded until the v9b push server).</p>
-    <div class="row">
-      <button class="chip" id="reachbtn">Let me reach you</button>
-    </div>
-    <p style="margin-top:18px"><b>Demo levers</b> — testing tools only. Real behavior follows your actual clock and real days.</p>
-    <div class="row">
-      <button class="chip" id="shifthour">Shift the hour</button>
-      <button class="chip" id="nextday">Skip to tomorrow</button>
-    </div>
-    <div class="row">
-      <button class="chip" id="savesheet">Save</button>
-      <button class="chip" id="closesheet">Close</button>
-    </div>
-    <div class="row" id="dangerrow" style="margin-top:26px; border-top:1px solid var(--line); padding-top:14px;"></div>
-    <p style="margin-top:14px; font-size:11px; color:var(--ink-dim)">keeper v17</p>
-  </div>
-</div>
+<div class="sheet" id="editsheet"><div class="panel" id="editpanel"></div></div>
+<div class="sheet" id="settingsheet"><div class="panel" id="setpanel"></div></div>
+<div id="ob"><div id="obstage"></div></div>
 
 <script>
-/* ================= storage ================= */
-const mem = {};
-const store = {
-  get(k){ try{ const v=localStorage.getItem(k); return v!=null? JSON.parse(v): (mem[k]??null);}catch(e){ return mem[k]??null; } },
-  set(k,v){ mem[k]=v; try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
-  del(k){ delete mem[k]; try{ localStorage.removeItem(k); }catch(e){} }
+const KEEPER_VERSION='v18';
+console.log('keeper',KEEPER_VERSION);
+
+/* ============ storage ============ */
+const mem={};
+const store={
+  get(k){try{const v=localStorage.getItem(k);return v!=null?JSON.parse(v):(mem[k]??null);}catch(e){return mem[k]??null;}},
+  set(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}},
+  del(k){delete mem[k];try{localStorage.removeItem(k);}catch(e){}}
 };
 
-/* ================= state ================= */
-let P   = store.get('keeper.profile');
-let I   = store.get('keeper.intents');
-let L   = store.get('keeper.log') || [];
-let ACK = store.get('keeper.ack') || {};
-let SET = store.get('keeper.settings') || {};
-let D   = store.get('keeper.day');
+/* ============ state ============ */
+let P=store.get('keeper.profile');
+let I=store.get('keeper.intents')||[];
+let L=store.get('keeper.log')||[];
+let ACK=store.get('keeper.ack')||{};
+let SET=store.get('keeper.settings')||{};
+let MEM=store.get('keeper.mem')||[];
+let CARRY=store.get('keeper.carry')||null;
+let D=store.get('keeper.day');
+let distillTs=store.get('keeper.distillts')||0;
 
-function saveAll(){ store.set('keeper.intents',I); store.set('keeper.log',L); store.set('keeper.ack',ACK); store.set('keeper.day',D); refreshSchedule(); }
+function todayKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function dayKeyOf(off){const d=new Date();d.setDate(d.getDate()+off);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function daysBetween(k){ if(!k) return null; const a=new Date(k+'T00:00:00'), b=new Date(todayKey()+'T00:00:00'); return Math.round((a-b)/86400000); }
+function freshDay(n){return{date:new Date().toDateString(),dayN:n,focus:null,m:{},ai:{},state:null,stateSkip:false,triage:null};}
+if(!D||typeof D!=='object'||!D.m){D=freshDay((D&&D.dayN)||0);}
+else if(D.date!==new Date().toDateString()){D=freshDay((D.dayN||0)+1);}
 
-/* ================= the proactive layer (v9) ================= */
-/* shared IndexedDB contract with sw.js: db "keeper-idb", store "kv" */
-function idbOpen(){
-  return new Promise((res,rej)=>{
-    const req=indexedDB.open('keeper-idb',1);
-    req.onupgradeneeded=()=>req.result.createObjectStore('kv');
-    req.onsuccess=()=>res(req.result);
-    req.onerror=()=>rej(req.error);
-  });
-}
-async function kvSet(key,val){
-  try{
-    const db=await idbOpen();
-    return new Promise((res)=>{ const tx=db.transaction('kv','readwrite').objectStore('kv').put(val,key); tx.onsuccess=()=>res(true); tx.onerror=()=>res(false); });
-  }catch(e){ return false; }
-}
-function plainText(html){ const d=document.createElement('div'); d.innerHTML=(html||'').replace(/<br>/g,' — '); return (d.textContent||'').replace(/\s+/g,' ').trim().slice(0,150); }
-function timeFor(m){
-  const H={ morning:(P&&P.chrono==='evenings')?9.25:7.75, midday:13, evening:19.5, latenight:22.75 }[m];
-  const t=new Date(); t.setHours(Math.floor(H), Math.round((H%1)*60), 0, 0);
-  return t.getTime();
-}
-function previewBody(m){
-  if(lowDay() && m==='midday') return `Low-tank day — nothing owed. One tiny thing, only if it's kind to you.`;
-  const rec=D.m&&D.m[m];
-  if(rec && rec.status!=='pending') return null;               /* already handled today */
-  if(rec && rec.vid==='triage') return `You're behind on several at once — I've written the order. One look.`;
-  if(!rec && m==='midday' && urgentCount()>=2) return `You're behind on several at once — I've written the order. One look.`;
-  const T = rec ? momentByVid(m, rec.vid) : seedPick(variantsFor(m), m);
-  return plainText(T.text);
-}
-let schedTimer=null, pageTimers=[];
-function refreshSchedule(){
-  clearTimeout(schedTimer);
-  schedTimer=setTimeout(async ()=>{
-    if(!P) return;
-    const now=Date.now(), items=[];
-    for(const m of MODES){
-      const at=timeFor(m);
-      if(at<=now) continue;
-      const body=previewBody(m);
-      if(body) items.push({id:m+':'+D.dayN, at, body, fired:false});
-    }
-    await kvSet('schedule', items);
-    /* in-page timers: fire even if the tab is merely backgrounded */
-    pageTimers.forEach(t=>clearTimeout(t)); pageTimers=[];
-    for(const it of items){
-      const delay=Math.min(it.at-now, 2147000000);
-      pageTimers.push(setTimeout(async ()=>{
-        if(document.hidden && typeof Notification!=='undefined' && Notification.permission==='granted'){
-          try{ const reg=await navigator.serviceWorker.ready; reg.showNotification('keeper',{body:it.body, tag:it.id, icon:'./icon-192.png', badge:'./icon-192.png'}); }catch(e){}
-        }
-        tick();
-      }, delay));
-    }
-  }, 1200);
-}
-async function enableReach(){
-  if(typeof Notification==='undefined') return 'unsupported';
-  const perm=await Notification.requestPermission();
-  if(perm!=='granted') return perm;
-  try{
-    const reg=await navigator.serviceWorker.ready;
-    if('periodicSync' in reg){
-      try{ await reg.periodicSync.register('keeper-check', {minInterval: 60*60*1000}); }catch(e){}
-    }
-  }catch(e){}
-  refreshSchedule();
-  return 'granted';
-}
-function carryMoment(){
-  return { vid:'carry', text: esc(CARRY.text),
-    why:`last night didn't just vanish — I slept on it for you. This is where we left off.`,
-    replies:[
-      {t:'On it', ans:'onit', r:`Good. I'll be quiet — you know where I am.`},
-      {t:'Not this morning', ans:'skip', r:`Fine by me. It keeps — that's my whole job.`}
-    ]};
-}
-function stateMoment(){
-  const n=firstName(P.name);
-  const text=seedPick([
-    `Quick one, ${n} — how's the tank today?`,
-    `Before anything, ${n}: how are you, actually?`,
-    `${n}. One honest read — how much is in you today?`
-  ],'stateask');
-  const mk=(label,v,line)=>({t:label, ans:'state', v, r:line});
-  return { vid:'state', text,
-    why:`what I ask of you should depend on what you've got. This one answer tunes everything else — and nothing you say here is ever judged or counted against you.`,
-    replies:[
-      mk('Good',3,`Good. Then today can ask a little more of you.`),
-      mk('Okay',2,`Okay is workable. We go steady.`),
-      mk('Running low',1,`Then today we go light. Watch — I'll ask less, and nothing counts against you.`)
-    ]};
-}
-function reachMoment(){
-  const n=firstName(P.name);
-  return { vid:'reach',
-    text:`One thing from my side, ${n}.<br>Let me reach you — a line at morning, midday, and evening. Never more, and never hollow.`,
-    why:`a keeper that only speaks when summoned isn't carrying anything. Install me to your home screen and I can find you even when I'm closed.`,
-    replies:[
-      {t:'Reach me', ans:'reach', act:'reach'},
-      {t:'Not yet', ans:'noreach', r:`Fair. The offer stands in \u2699 whenever you're ready.`, act:()=>{ ACK.reachAsked=true; }}
-    ]};
-}
-function sig(k,d){ L.push({t:Date.now(), k, d:d??null}); if(L.length>800) L=L.slice(-800); store.set('keeper.log',L); if(k==='goodnight') setTimeout(()=>{ try{ distillDay(D.dayN+1); }catch(e){} }, 50); }
-function newId(){ return 'i'+Date.now().toString(36)+Math.floor(Math.random()*999); }
-function freshDay(dayN){ return { date:new Date().toDateString(), dayN, focus:null, m:{}, reopened:false, ai:{}, triage:null, state:null, stateSkip:false }; }
-
-if(!Array.isArray(I)) I = [];
-I = I.map(it => it.urgency ? it : ({...it, urgency:(it.weight===2?2:1), due: it.due ?? null}));
-const KEEPER_VERSION='v17';
-console.log('keeper', KEEPER_VERSION);
-/* a line is cut off if it ends hanging — dangling connector or open punctuation */
 function isCutoff(t){
   t=(t||'').replace(/<[^>]*>/g,'').trim();
-  if(!t) return true;
-  if(/[,;:\u2014\u2013-]$/.test(t)) return true;
+  if(!t)return true;
+  if(/[,;:—–-]$/.test(t))return true;
   return /\b(and|or|but|so|the|a|an|to|of|in|on|for|with|we|i|it|that|this|before|after|your|my|our|is|are|was|has|have|will|would)$/i.test(t);
 }
-const validDay = D && typeof D==='object' && D.m && typeof D.m==='object' && D.ai && typeof D.ai==='object';
-if(validDay){
-  /* heal every cache a truncated line could hide in: moments, triage, and the talk log */
-  for(const k of Object.keys(D.ai)){ if(isCutoff(D.ai[k])) delete D.ai[k]; }
-  if(D.triage && isCutoff(D.triage.text)) D.triage=null;
-}
-const beforePurge=L.length;
-L = L.filter(x=> !(x.k==='ktalk' && x.d && isCutoff(x.d.text)));
-if(L.length!==beforePurge) store.set('keeper.log',L);
-
-/* ============ durable memory: what a brain keeps ============ */
-let MEM = store.get('keeper.mem')||[];                 /* [{id,text,kind,src,t}] */
-let CARRY = store.get('keeper.carry')||null;           /* {text, forDay} — tomorrow's opening thread */
-let distillTs = store.get('keeper.distillts')||0;
-function saveMem(){ store.set('keeper.mem', MEM); }
-function addMemory(text, kind, src){
-  text=(text||'').trim().replace(/\s+/g,' ').slice(0,160);
-  if(!text || isCutoff(text)) return false;
-  if(MEM_BANNED.test(text) || MEM_GUILT.test(text)) return false;   /* no self-reference, no guilt ledger — ever */
-  const low=text.toLowerCase();
-  if(MEM.some(x=>x.text.toLowerCase()===low)) return false;
-  MEM.unshift({id:newId(), text, kind:kind||'fact', src:src||'talk', t:Date.now()});
-  if(MEM.length>60) MEM=MEM.slice(0,60);
-  saveMem(); sig('mem',{text});
-  return true;
-}
-function forgetMemory(id){ MEM=MEM.filter(x=>x.id!==id); saveMem(); }
 const MEM_BANNED=/\b(keeper|the app|connection|session|no real answers|couldn'?t get help|failing (him|her|them|you))\b/i;
 const MEM_GUILT=/^\s*(still\s+)?(hasn'?t|didn'?t|never|failed to|avoided)\b/i;
-/* heal memories written under the old, harsher rules */
-{ const before=MEM.length;
-  MEM=MEM.filter(x=>!MEM_BANNED.test(x.text) && !MEM_GUILT.test(x.text));
-  if(MEM.length!==before) saveMem(); }
-function recentTalk(){
-  const t=L.filter(x=>x.k==='talk'&&sameDay(x.t)).slice(-2).map(x=>x.d.text);
-  return t.length? ` They said today: "${t.join('" / "')}".` : '';
-}
-/* consolidation — the sleep of the second brain. One call per day, at goodnight. */
-async function distillDay(forDay){
-  const slice=L.filter(x=>x.t>distillTs && ['talk','held','answer','state','done','defer','capture','drop','shrink'].includes(x.k));   /* never 'ktalk' — the keeper must not distill its own voice into facts about you */
-  distillTs=Date.now(); store.set('keeper.distillts', distillTs);
-  if(slice.length<3) return;
-  const lines=slice.slice(-40).map(x=>`${x.k}: ${x.d? (x.d.text|| (x.d.ans||'') + (x.d.v? ' energy='+x.d.v:'')) : ''}`).join('\n');
-  try{
-    const out=await askAI(
-      `You are "the keeper". ${modelSummary()} Below are today's raw signals from the person you keep. Distill what a caring friend would privately remember. `
-      + `Reply ONLY raw JSON, no markdown: {"memories":[up to 3 short notes],"carry":"one warm, specific opening line for tomorrow morning, max 22 words, spoken to them"}. `
-      + `Rules for memories: written in second person ("you..." — or naturally about their people: "Maya is your sister"). Warm, dignifying, useful for caring for them later. `
-      + `Keep: facts about their world, people and dates, real wins, what comforts them, what they're wrestling with (named gently). `
-      + `NEVER: record inaction or avoidance ("hasn't touched...", "still didn't..."), keep score of failures, diagnose them, or mention this app, the keeper, connections or sessions. `
-      + `If nothing is genuinely worth months of keeping, return an empty memories list.`,
-      [{role:'user',parts:[{text:lines}]}], 300);
-    const j=JSON.parse(out.replace(/```json|```/g,'').trim());
-    (j.memories||[]).slice(0,3).forEach(t=> addMemory(typeof t==='string'? t : (t&&t.text), 'insight', 'day'));
-    if(j.carry && !isCutoff(j.carry)){ CARRY={text:String(j.carry).slice(0,180), forDay}; store.set('keeper.carry',CARRY); }
-    store.set('keeper.distilled', forDay);
-  }catch(e){ /* no mind reachable — the raw log still holds everything */ }
-}
-if(!validDay){ D = freshDay((D && D.dayN)||0); }
-else if(D.date !== new Date().toDateString()){ D = freshDay((D.dayN||0)+1); }
-saveAll();
+MEM=MEM.filter(x=>!MEM_BANNED.test(x.text)&&!MEM_GUILT.test(x.text));
+for(const k of Object.keys(D.ai||{})) if(isCutoff(D.ai[k])) delete D.ai[k];
+L=L.filter(x=>!(x.k==='ktalk'&&x.d&&isCutoff(x.d.text)));
 
-let override=null, mode=null, obStep=0;
+/* migrate old dayN-based dues to date keys */
+I=I.map(it=>{
+  const o={...it};
+  if(o.urgency==null) o.urgency=(o.weight===2?2:1);
+  if(typeof o.due==='number') o.due=dayKeyOf(Math.max(0,o.due-(D.dayN||0)));
+  if(o.due===undefined) o.due=null;
+  if(o.status==null) o.status='live';
+  return o;
+});
 
-/* ================= time ================= */
-const MODES = ['morning','midday','evening','latenight'];
-const MODE_LABEL = {morning:'morning', midday:'midday', evening:'evening', latenight:'late'};
-function realMode(){
-  const h = new Date().getHours();
-  if(h>=5 && h<11) return 'morning';
-  if(h>=11 && h<17) return 'midday';
-  if(h>=17 && h<22) return 'evening';
-  return 'latenight';
-}
+function save(){store.set('keeper.intents',I);store.set('keeper.day',D);store.set('keeper.ack',ACK);store.set('keeper.mem',MEM);}
+function sig(k,d){L.push({t:Date.now(),k,d:d??null});if(L.length>800)L=L.slice(-800);store.set('keeper.log',L);
+  if(k==='goodnight')setTimeout(()=>{try{distillDay(D.dayN+1);}catch(e){}},50);}
+function newId(){return 'i'+Date.now().toString(36)+Math.floor(Math.random()*999);}
+function sameDay(t){return new Date(t).toDateString()===new Date().toDateString();}
+
+/* ============ time ============ */
+const MODES=['morning','midday','evening','latenight'];
+const MLABEL={morning:'morning',midday:'midday',evening:'evening',latenight:'late'};
+let override=null,mode=null;
+function realMode(){const h=new Date().getHours();return h>=5&&h<11?'morning':h>=11&&h<17?'midday':h>=17&&h<22?'evening':'latenight';}
 function setModeUI(m){
-  mode = m;
-  document.body.dataset.time = m;
-  const day = new Date().toLocaleDateString(undefined,{weekday:'long'});
-  document.getElementById('daylabel').textContent = day + ', ' + MODE_LABEL[m] + (override?' (demo)':'');
+  mode=m;document.body.dataset.time=m;
+  document.getElementById('datesub').textContent=
+    new Date().toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})+' · '+MLABEL[m]+(override?' (demo)':'');
 }
 
-/* ================= helpers ================= */
-const nowStage = document.getElementById('now');
-function el(tag,cls,html){ const e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e; }
-function firstName(s){ return (s||'').trim().split(/\s+/)[0] || 'you'; }
-function lc(s){ s=(s||'').trim(); return s? s[0].toLowerCase()+s.slice(1): s; }
-function esc(s){ const d=document.createElement('div'); d.textContent=s||''; return d.innerHTML; }
-function ue(s){ return '<em>'+esc(lc(s))+'</em>'; }
-function speakInto(host, html, then, delay){
-  const d = el('div','dots','<i></i><i></i><i></i>');
-  host.appendChild(d);
-  setTimeout(()=>{ d.remove();
-    const t = el('div','thought rise', html);
-    host.appendChild(t);
-    if(then) then(t);
-  }, delay ?? 800);
-}
-function seedPick(list, salt){
-  let h=0; const s=D.dayN+':'+salt;
-  for(let i=0;i<s.length;i++){ h=(h*31+s.charCodeAt(i))>>>0; }
-  return list[h%list.length];
-}
-function sameDay(t){ return new Date(t).toDateString()===new Date().toDateString(); }
+/* ============ helpers ============ */
+function el(t,c,h){const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e;}
+function esc(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML;}
+function firstName(s){return (s||'').trim().split(/\s+/)[0]||'you';}
+function lc(s){s=(s||'').trim();return s?s[0].toLowerCase()+s.slice(1):s;}
+function ue(s){return '<em>'+esc(lc(s))+'</em>';}
+function live(){return I.filter(x=>x.status==='live');}
+function byId(id){return I.find(x=>x.id===id);}
 
-/* ================= intents + judgment ================= */
-function liveIntents(){ return I.filter(x=>x.status==='live'); }
-function intentById(id){ return I.find(x=>x.id===id); }
-function chooseFocus(){
-  const live=liveIntents(); if(!live.length) return null;
-  let best=null,bestScore=-1;
-  for(const it of live){
-    const staleness=Math.min(D.dayN-(it.lastSurfaced??-1),7);
-    const backoff=it.deferrals>=3?-2:0;
-    const dueBonus=(it.due!=null)?Math.max(0,3-(it.due-D.dayN))*2:0;
-    const score = lowDay()
-      ? (4-(it.urgency||1))*3 + staleness            /* low tank: the lightest thing wins */
-      : (it.urgency||1)*3 + staleness + dueBonus + backoff;
-    if(score>bestScore||(score===bestScore&&it.created<(best?best.created:Infinity))){best=it;bestScore=score;}
-  }
-  return best;
+/* ============ natural-language quick add ============ */
+const WD=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+function parseLine(raw){
+  let t=' '+raw.trim()+' ', urgency=1, due=null;
+  const grab=(re,fn)=>{const m=t.match(re);if(m){fn(m);t=t.replace(m[0],' ');return true;}return false;};
+  if(/(^|\s)(!!|!urgent|urgent|asap)(\s|$)/i.test(t)){urgency=3;t=t.replace(/(^|\s)(!!|!urgent|urgent|asap)(\s|$)/i,' ');}
+  else if(/(^|\s)!(\s|$)/.test(t)){urgency=2;t=t.replace(/(^|\s)!(\s|$)/,' ');}
+  grab(/\btoday\b|\btonight\b/i,()=>due=dayKeyOf(0));
+  if(!due) grab(/\btomorrow\b|\btmrw\b/i,()=>due=dayKeyOf(1));
+  if(!due) grab(/\bnext week\b/i,()=>due=dayKeyOf(7));
+  if(!due) grab(/\bin (\d+) days?\b/i,m=>due=dayKeyOf(Math.min(365,+m[1])));
+  if(!due) grab(new RegExp('\\b(?:on |by |next )?('+WD.join('|')+')\\b','i'),m=>{
+    const want=WD.indexOf(m[1].toLowerCase()), cur=new Date().getDay();
+    let off=(want-cur+7)%7; if(off===0)off=7; due=dayKeyOf(off);
+  });
+  if(!due) grab(/\b(\d{1,2})\/(\d{1,2})\b/,m=>{
+    const d=new Date(); d.setMonth(+m[1]-1,+m[2]); if(d<new Date(todayKey()))d.setFullYear(d.getFullYear()+1);
+    due=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  });
+  const text=t.replace(/\s+/g,' ').trim().replace(/^[-–—]\s*/,'');
+  return {text:text||raw.trim(), urgency, due};
 }
-function focusIntent(){
-  if(D.focus){ const it=intentById(D.focus); if(it&&it.status==='live') return it; }
-  const it=chooseFocus();
-  if(it){ D.focus=it.id; it.lastSurfaced=D.dayN; saveAll(); }
+function addIntent(p,src){
+  const it={id:newId(),text:p.text.slice(0,180),urgency:p.urgency,due:p.due,created:Date.now(),
+    status:'live',deferrals:0,lastSurfaced:-1,notes:''};
+  I.unshift(it); sig('capture',{id:it.id,u:it.urgency}); D.triage=null; save();
   return it;
 }
 
-/* ================= triage + manual order ================= */
-const WDAYS=['Sundays','Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturdays'];
-function lowDay(){ return !!(D.state && D.state.v===1); }
-function urgentCount(){
-  return liveIntents().filter(it=>(it.urgency||1)===3||(it.due!=null&&it.due-D.dayN<=1)).length;
+/* ============ judgment ============ */
+function lowDay(){return !!(D.state&&D.state.v===1);}
+function scoreOf(it){
+  const d=daysBetween(it.due);
+  const dueBonus=d==null?0:(d<=0?12:d===1?7:d<=3?4:1);
+  const stale=Math.min(D.dayN-(it.lastSurfaced??-1),7);
+  const backoff=(it.deferrals||0)>=3?-2:0;
+  return lowDay()? (4-(it.urgency||1))*3+stale+Math.min(dueBonus,6)
+                 : (it.urgency||1)*3+stale+dueBonus+backoff;
 }
-function triageOrder(){
-  return liveIntents().slice().sort((a,b)=>{
-    const da=a.due!=null?a.due-D.dayN:99, db=b.due!=null?b.due-D.dayN:99;
-    if(da!==db) return da-db;
-    if((a.urgency||1)!==(b.urgency||1)) return (b.urgency||1)-(a.urgency||1);
-    return a.created-b.created;
+function orderAll(){
+  return live().slice().sort((a,b)=>{
+    if(a.rank!=null&&b.rank!=null)return a.rank-b.rank;
+    return scoreOf(b)-scoreOf(a)||a.created-b.created;
   });
 }
-function hasManualOrder(){ return liveIntents().some(x=>x.rank!=null); }
-function mindOrder(){
-  if(!hasManualOrder()) return triageOrder();
-  return liveIntents().slice().sort((a,b)=>(a.rank??999)-(b.rank??999));
+function focusIntent(){
+  if(D.focus){const it=byId(D.focus);if(it&&it.status==='live')return it;}
+  const o=orderAll(); if(!o.length)return null;
+  D.focus=o[0].id;o[0].lastSurfaced=D.dayN;save();return o[0];
 }
-function setManualOrder(arr){ arr.forEach((it,i)=>it.rank=i); D.triage=null; saveAll(); }
-function clearManualOrder(){ liveIntents().forEach(it=>delete it.rank); D.triage=null; saveAll(); }
+function dueTodayList(){
+  return orderAll().filter(it=>{const d=daysBetween(it.due);return d!=null&&d<=0;});
+}
+function todayShortlist(){
+  const overdue=dueTodayList();
+  const f=focusIntent();
+  const out=[...overdue];
+  if(f&&!out.some(x=>x.id===f.id))out.unshift(f);
+  return out.slice(0,5);
+}
+function urgentCount(){return live().filter(it=>{const d=daysBetween(it.due);return (it.urgency||1)===3||(d!=null&&d<=1);}).length;}
 
-function intentsFingerprint(){ return mindOrder().map(x=>x.id+':'+(x.urgency||1)+':'+(x.due??'')).join('|'); }
-async function triageText(){
-  const fp=intentsFingerprint();
-  if(D.triage && D.triage.fp===fp) return D.triage.text;
-  const order=mindOrder();
-  let text=null;
-  if(!hasManualOrder() && (SET.gkey || anthOK!==false)){
-    try{
-      const items=order.map((x,i)=>`${i+1}. "${x.text}" (urgency ${x.urgency||1}${x.due!=null?`, due in ${x.due-D.dayN} day(s)`:''}, waiting ${Math.max(0,Math.round((Date.now()-x.created)/86400000))}d)`).join('\n');
-      const out=await askAI(
-        `You are "the keeper", a sharp, warm companion. ${modelSummary()} `
-        + `The person is behind on several things at once. Produce a triage brief: the smartest order, one short reason each — `
-        + `use real-world sense about what each thing IS (what unblocks waiting people, what gets pricier with delay, what can be delegated, batched, or done in two minutes). `
-        + `Decisive, plain, no emojis. Max 80 words. Numbered, one line per item.`,
-        [{role:'user',parts:[{text:items}]}], 250);
-      text=esc(out).replace(/\n/g,'<br>');
-    }catch(e){ text=null; }
-  }
-  if(!text){
-    text=order.slice(0,5).map((x,i)=>{
-      let why;
-      if(hasManualOrder()) why = i===0?'your call — first':'your order';
-      else if(x.due!=null&&x.due-D.dayN<=0) why='due today';
-      else if(x.due!=null&&x.due-D.dayN===1) why='due tomorrow';
-      else if((x.urgency||1)===3) why='urgent';
-      else if(i===0) why='waiting longest';
-      else why='next';
-      return `${i+1}. ${esc(lc(x.text))} \u2014 ${why}.`;
-    }).join('<br>');
-    if(!aiReady() && !hasManualOrder()) text += `<br><span style="opacity:.65;font-size:.8em">my simple ordering — overrule me on the held page, or sharpen me in settings</span>`;
-  }
-  D.triage={fp,text}; saveAll();
-  return text;
-}
-
-/* ================= patterns ================= */
-function hourOf(t){ return new Date(t).getHours(); }
-function computePatterns(){
-  const pats=[];
-  for(const it of liveIntents()){
-    if((it.deferrals||0)>=3) pats.push({key:'defer:'+it.id, type:'defer', it, n:it.deferrals,
-      say:`you've pushed "${it.text}" back ${it.deferrals} times`});
-  }
-  const gn=L.filter(s=>s.k==='goodnight').slice(-5).map(s=>{let h=hourOf(s.t); return h<5?h+24:h;});
-  if(gn.length>=3 && (gn[gn.length-1]-gn[0])>=1.5)
-    pats.push({key:'latedrift:'+D.dayN, type:'latedrift', n:gn.length, say:`your goodnights have slid later each night lately`});
-  const days={};
-  L.filter(s=>s.k==='done').forEach(s=>{const w=new Date(s.t).getDay(); days[w]=(days[w]||0)+1;});
-  const today=new Date().getDay();
-  if((days[today]||0)>=2)
-    pats.push({key:'doday:'+today, type:'doday', n:days[today],
-      say:`${WDAYS[today]} are your doing days, by your own record`});
-  const lows={};
-  L.filter(s=>s.k==='state'&&s.d&&s.d.v===1).forEach(s=>{const w=new Date(s.t).getDay(); lows[w]=(lows[w]||0)+1;});
-  Object.entries(lows).forEach(([w,c])=>{ if(c>=2) pats.push({key:'lowday:'+w, type:'lowday', n:c, say:`${WDAYS[w]} tend to run low for you`}); });
-  /* opens are deduped to one per hour per day — testing sessions can't inflate this */
-  const dayHours={};
-  L.filter(s=>s.k==='open').slice(-200).forEach(s=>{
-    const d=new Date(s.t), h=d.getHours();
-    (dayHours[h]=dayHours[h]||new Set()).add(d.toDateString());
-  });
-  let bestH=null, bestDays=0;
-  for(const [h,set] of Object.entries(dayHours)){ if(set.size>bestDays){ bestDays=set.size; bestH=+h; } }
-  if(bestDays>=3) pats.push({key:'showup', type:'showup', n:bestDays, hour:bestH,
-    say:`you tend to show up around ${bestH}:00`, meta:`${bestDays} different days`});
-  return pats;
-}
-function unackedPattern(types){ return computePatterns().find(p=>types.includes(p.type)&&!ACK[p.key])||null; }
-
-/* ================= AI ================= */
-function modelSummary(){
-  const pats=computePatterns().map(p=>p.say).join('; ')||'none yet';
-  const ints=liveIntents().map(x=>`"${x.text}" (urgency ${x.urgency||1}${x.due!=null?`, due in ${x.due-D.dayN}d`:''}, deferred ${x.deferrals||0}x)`).join('; ')||'none';
-  return `Name: ${P.name}. Anchor priority: "${P.priority}". Chronotype: ${P.chrono}. Holding: ${ints}. Patterns believed: ${pats}. Time of day: ${mode}. Today's energy (self-reported): ${D.state? ['','low','okay','good'][D.state.v] : 'not asked yet'}.`
-    + ` Known about them: ${MEM.slice(0,8).map(x=>x.text).join('; ')||'little yet — early days'}.`
-    + ((CARRY&&CARRY.forDay===D.dayN)? ` Where we left off: ${CARRY.text}` : '')
-    + recentTalk();
-}
-async function gemini(sys, contents, maxTok, _noThink){
-  const key=SET.gkey, model=SET.gmodel||'gemini-3.1-flash-lite';
-  /* thinking models spend maxOutputTokens on internal thoughts first — disable it for
-     one-liner jobs on ANY model, and retry once without the flag if a model rejects it */
-  const gen={ maxOutputTokens: Math.max((maxTok||200)*8, 2048), temperature:0.9 };
-  if(!_noThink) gen.thinkingConfig={ thinkingBudget: 0 };
+/* ============ AI ============ */
+async function gemini(sys,contents,maxTok,_noThink){
+  const key=SET.gkey,model=SET.gmodel||'gemini-3.1-flash-lite';
+  const gen={maxOutputTokens:Math.max((maxTok||200)*8,2048),temperature:0.9};
+  if(!_noThink)gen.thinkingConfig={thinkingBudget:0};
   const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,{
-    method:'POST', headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({system_instruction:{parts:[{text:sys}]}, contents, generationConfig:gen})
-  });
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents,generationConfig:gen})});
   const data=await res.json();
-  if(data?.error){
-    if(!_noThink && /think/i.test(data.error.message||'')) return gemini(sys, contents, maxTok, true);
-    throw new Error(data.error.message||'api error');
-  }
+  if(data?.error){if(!_noThink&&/think/i.test(data.error.message||''))return gemini(sys,contents,maxTok,true);throw new Error(data.error.message);}
   const cand=data?.candidates?.[0];
-  const parts=cand?.content?.parts||[];
-  const out=parts.filter(p=>!p.thought).map(p=>p.text||'').join('').trim();
-  if(!out) throw new Error(cand?.finishReason||'empty');
-  if(cand?.finishReason==='MAX_TOKENS') throw new Error('truncated');   /* a cut sentence is worse than a template */
+  const out=(cand?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('').trim();
+  if(!out)throw new Error(cand?.finishReason||'empty');
+  if(cand?.finishReason==='MAX_TOKENS')throw new Error('truncated');
   return out;
 }
-async function anthropicAsk(sys, contents, maxTok){
-  const messages=contents.map(c=>({role: c.role==='model'?'assistant':'user', content: c.parts.map(p=>p.text||'').join('\n')}));
-  const res=await fetch('https://api.anthropic.com/v1/messages',{
-    method:'POST', headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({model:'claude-sonnet-4-6', max_tokens:1000, system:sys, messages})
-  });
+async function anthropicAsk(sys,contents,maxTok){
+  const messages=contents.map(c=>({role:c.role==='model'?'assistant':'user',content:c.parts.map(p=>p.text||'').join('\n')}));
+  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1000,system:sys,messages})});
   const data=await res.json();
   const out=(data.content||[]).filter(i=>i.type==='text').map(i=>i.text||'').join('').trim();
-  if(!out) throw new Error(data?.error?.message||'empty');
-  if(data?.stop_reason==='max_tokens' && !/[.!?\u2026"'\u201d)]$/.test(out)) throw new Error('truncated');
+  if(!out)throw new Error('empty');
   return out;
 }
-let anthOK=null, aiRoute=null;          /* memoized: one failed probe max, then instant fallbacks */
-function aiReady(){ return !!SET.gkey || anthOK===true; }
-function assertComplete(r){ if(isCutoff(r)) throw new Error('truncated'); return r; }
-async function askAI(sys, contents, maxTok){
-  if(SET.gkey && aiRoute!=='anthropic'){
-    try{ const r=await gemini(sys,contents,maxTok); aiRoute='gemini'; return assertComplete(r); }
-    catch(e){ if(!/fetch|network|load failed/i.test(String(e))) throw e; }   /* real API errors surface; only unreachable falls through */
+let anthOK=null,aiRoute=null;
+function aiReady(){return !!SET.gkey||anthOK===true;}
+function assertComplete(r){if(isCutoff(r))throw new Error('truncated');return r;}
+async function askAI(sys,contents,maxTok){
+  if(SET.gkey&&aiRoute!=='anthropic'){
+    try{const r=await gemini(sys,contents,maxTok);aiRoute='gemini';return assertComplete(r);}
+    catch(e){if(!/fetch|network|load failed/i.test(String(e)))throw e;}
   }
-  if(anthOK===false) throw new Error('no mind reachable');
-  try{ const r=await anthropicAsk(sys,contents,maxTok); anthOK=true; aiRoute='anthropic'; return assertComplete(r); }
-  catch(e){ if(anthOK!==true) anthOK=false; throw e; }
+  if(anthOK===false)throw new Error('no mind');
+  try{const r=await anthropicAsk(sys,contents,maxTok);anthOK=true;aiRoute='anthropic';return assertComplete(r);}
+  catch(e){if(anthOK!==true)anthOK=false;throw e;}
 }
-async function momentText(m,T){
-  if(T.vid==='reopen' || T.vid==='carry') return T.text;
-  if(!SET.gkey && anthOK===false) return T.text;
-  if(D.ai[m]) return D.ai[m];
-  try{
-    const plain=T.text.replace(/<br>/g,' ').replace(/<\/?em>/g,'"');
-    const out=await askAI(
-      `You are "the keeper", a sharp, warm companion. ${modelSummary()} `
-      + `Voice: warm, direct, plain, a little wry is fine, no emojis, no lists, no exclamation marks. `
-      + `Rewrite the given moment in your own words. Same meaning; keep quoted user phrases verbatim. Max 36 words. Output only the line.`,
-      [{role:'user',parts:[{text:plain}]}], 120);
-    const safe=esc(out).replace(/&quot;(.+?)&quot;/g,'<em>$1</em>');
-    D.ai[m]=safe; saveAll();
-    return safe;
-  }catch(e){ return T.text; }
+function modelSummary(){
+  const ints=live().slice(0,8).map(x=>`"${x.text}"(u${x.urgency||1}${x.due?',due '+x.due:''}${x.deferrals?',deferred '+x.deferrals+'x':''})`).join('; ')||'none';
+  const pats=computePatterns().map(p=>p.say).join('; ')||'none yet';
+  return `Name: ${P.name}. Anchor: "${P.priority}". Chronotype: ${P.chrono}. Today: ${todayKey()}. Time: ${mode}. `
+    +`Energy today: ${D.state?['','low','okay','good'][D.state.v]:'not asked'}. Holding: ${ints}. Patterns: ${pats}. `
+    +`Known about them: ${MEM.slice(0,8).map(x=>x.text).join('; ')||'little yet'}.`
+    +((CARRY&&CARRY.forDay===D.dayN)?` Left off: ${CARRY.text}`:'');
 }
 
-/* ================= moments ================= */
-function variantsFor(m){
-  const n=firstName(P.name), pr=lc(P.priority);
-  const eveningPerson=P.chrono==='evenings';
-  const f=focusIntent();
+/* ============ memory ============ */
+function addMemory(text,kind,src){
+  text=(text||'').trim().replace(/\s+/g,' ').slice(0,160);
+  if(!text||isCutoff(text))return false;
+  if(MEM_BANNED.test(text)||MEM_GUILT.test(text))return false;
+  if(MEM.some(x=>x.text.toLowerCase()===text.toLowerCase()))return false;
+  MEM.unshift({id:newId(),text,kind:kind||'fact',src:src||'talk',t:Date.now()});
+  if(MEM.length>60)MEM=MEM.slice(0,60);
+  store.set('keeper.mem',MEM);return true;
+}
+function forgetMemory(id){MEM=MEM.filter(x=>x.id!==id);store.set('keeper.mem',MEM);}
+async function distillDay(forDay){
+  const slice=L.filter(x=>x.t>distillTs&&['talk','held','answer','state','done','defer','capture','drop'].includes(x.k));
+  distillTs=Date.now();store.set('keeper.distillts',distillTs);
+  if(slice.length<3)return;
+  const lines=slice.slice(-40).map(x=>`${x.k}: ${x.d?(x.d.text||x.d.ans||''):''}`).join('\n');
+  try{
+    const out=await askAI(
+      `You are "the keeper". ${modelSummary()} Below are today's raw signals. Distill what a caring friend would privately remember. `
+      +`Reply ONLY raw JSON: {"memories":[up to 3 short notes],"carry":"one warm specific opening line for tomorrow morning, max 22 words, spoken to them"}. `
+      +`Memories: second person ("you..."), warm, dignifying. Keep their people, dates, wins, what comforts them, what they're wrestling with. `
+      +`NEVER record inaction/avoidance, never keep score, never diagnose, never mention this app. Empty list is fine.`,
+      [{role:'user',parts:[{text:lines}]}],300);
+    const j=JSON.parse(out.replace(/```json|```/g,'').trim());
+    (j.memories||[]).slice(0,3).forEach(t=>addMemory(typeof t==='string'?t:(t&&t.text),'insight','day'));
+    if(j.carry&&!isCutoff(j.carry)){CARRY={text:String(j.carry).slice(0,180),forDay};store.set('keeper.carry',CARRY);}
+    store.set('keeper.distilled',forDay);
+  }catch(e){}
+}
+
+/* ============ patterns ============ */
+const WDAYS=['Sundays','Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturdays'];
+function computePatterns(){
+  const pats=[];
+  for(const it of live()) if((it.deferrals||0)>=3)
+    pats.push({key:'defer:'+it.id,type:'defer',it,n:it.deferrals,say:`you've pushed "${it.text}" back ${it.deferrals} times`});
+  const gn=L.filter(s=>s.k==='goodnight').slice(-5).map(s=>{let h=new Date(s.t).getHours();return h<5?h+24:h;});
+  if(gn.length>=3&&(gn[gn.length-1]-gn[0])>=1.5)
+    pats.push({key:'latedrift:'+D.dayN,type:'latedrift',n:gn.length,say:'your goodnights have slid later each night lately'});
+  const days={};L.filter(s=>s.k==='done').forEach(s=>{const w=new Date(s.t).getDay();days[w]=(days[w]||0)+1;});
+  const td=new Date().getDay();
+  if((days[td]||0)>=2)pats.push({key:'doday:'+td,type:'doday',n:days[td],say:`${WDAYS[td]} are your doing days, by your own record`});
+  const lows={};L.filter(s=>s.k==='state'&&s.d&&s.d.v===1).forEach(s=>{const w=new Date(s.t).getDay();lows[w]=(lows[w]||0)+1;});
+  Object.entries(lows).forEach(([w,c])=>{if(c>=2)pats.push({key:'lowday:'+w,type:'lowday',n:c,say:`${WDAYS[w]} tend to run low for you`});});
+  const dh={};L.filter(s=>s.k==='open').slice(-200).forEach(s=>{const d=new Date(s.t);(dh[d.getHours()]=dh[d.getHours()]||new Set()).add(d.toDateString());});
+  let bh=null,bd=0;for(const[h,set]of Object.entries(dh))if(set.size>bd){bd=set.size;bh=+h;}
+  if(bd>=3)pats.push({key:'showup',type:'showup',n:bd,hour:bh,say:`you tend to show up around ${bh}:00`,meta:`${bd} different days`});
+  return pats;
+}
+function unacked(types){return computePatterns().find(p=>types.includes(p.type)&&!ACK[p.key])||null;}
+
+/* ============ moments ============ */
+function seedPick(list,salt){let h=0;const s=D.dayN+':'+salt;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return list[h%list.length];}
+function variants(m){
+  const n=firstName(P.name),pr=lc(P.priority),f=focusIntent();
+  const evening=P.chrono==='evenings';
   if(m==='morning'){
-    const R=[
-      {t:'On it', ans:'onit', r:`Good. I'll stay out of your way — you know where I am.`},
-      {t:'Not this morning', ans:'skip', r:`Fine by me. It keeps — that's my whole job.`}
-    ];
+    const R=[{t:'On it',ans:'onit',r:`Good. I'll be quiet — you know where I am.`},
+             {t:'Not this morning',ans:'skip',r:`Fine by me. It keeps — that's my whole job.`}];
     return [
-      { vid:'m1', text: eveningPerson
-          ? `Morning, ${n}. Not your hour, I know — no rush.<br>When you surface: ${ue(pr)}. Nothing else needs you yet.`
-          : `Morning, ${n}. One thing today: ${ue(pr)}.<br>Nothing else needs you yet.`,
-        why:`you told me ${ue(pr)} is what matters right now.`, replies:R },
-      { vid:'m2', text:`The day hasn't asked anything of you yet, ${n}.<br>When it does — start with ${ue(pr)} and let the rest follow.`,
-        why:`start with the thing that matters and the day can't fully go wrong.`, replies:R },
-      { vid:'m3', text:`Awake, ${n}? No list this morning.<br>Just ${ue(pr)}, held lightly.`,
-        why:`one thing held lightly beats ten held tightly.`, replies:R }
-    ];
+      {vid:'m1',text:evening?`Morning, ${n}. Not your hour, I know.<br>When you surface: ${ue(pr)}.`:`Morning, ${n}. One thing today: ${ue(pr)}.`,
+       why:`you told me ${ue(pr)} is what matters right now.`,replies:R},
+      {vid:'m2',text:`The day hasn't asked anything of you yet, ${n}.<br>Start with ${ue(pr)} and let the rest follow.`,
+       why:`start with the thing that matters and the day can't fully go wrong.`,replies:R},
+      {vid:'m3',text:`Awake, ${n}? No list this morning.<br>Just ${ue(pr)}, held lightly.`,
+       why:`one thing held lightly beats ten held tightly.`,replies:R}];
   }
   if(m==='midday'){
-    if(!f){
-      return [{ vid:'d0', text:`I'm carrying nothing for you, ${n}.<br>Peace, or an empty pocket — you'd know which.`,
-        why:`hand me anything with ＋ offload, any time. One thing or twenty.`,
-        replies:[{t:'Offload now', ans:'cap', act:'capture'}] }];
-    }
+    if(!f)return [{vid:'d0',text:`Nothing in my hands right now, ${n}.<br>Peace, or an empty pocket — you'd know.`,
+      why:`add anything below and I'll carry it from there.`,replies:[]}];
     if(lowDay()){
-      const RL=[
-        {t:'Two tiny minutes', ans:'done', r:`There. A win on a low day counts double.`,
-          act:()=>{ f.status='done'; sig('done',{id:f.id}); }},
-        {t:'Rest instead', ans:'rest', r:`Then rest — on a day like this, that IS the task. Everything else is mine.`},
-        {t:'Talk to me', ans:'talk', act:'talk'}
-      ];
-      return [
-        { vid:'dl1', text:`Low-tank day, ${n}. Nothing is owed.<br>If anything at all: ${ue(f.text)} — two minutes, only if it's kind to you.`,
-          why:`you told me the tank is low. On low days my job flips: protect you from the list, not push you through it. Saying no today costs you nothing — I'm not counting.`, replies:RL },
-        { vid:'dl2', text:`Easy today, ${n}. I've got all of it.<br>${ue(f.text)} will still be here when you are.`,
-          why:`pushing on empty just teaches you to dread me. I'd rather wait.`, replies:RL }
-      ];
+      const RL=[{t:'Two tiny minutes',ans:'done',r:`There. A win on a low day counts double.`,act:()=>{f.status='done';sig('done',{id:f.id});}},
+                {t:'Rest instead',ans:'rest',r:`Then rest — today that IS the task. Everything else is mine.`},
+                {t:'Talk',ans:'talk',act:'talk'}];
+      return [{vid:'dl1',text:`Low-tank day, ${n}. Nothing is owed.<br>If anything at all: ${ue(f.text)} — only if it's kind to you.`,
+        why:`you told me the tank is low. My job flips: protect you from the list, not push you through it.`,replies:RL}];
     }
-    const R=[
-      {t:'Did it', ans:'done', r:`Done. Off your head for good — and yes, I'm keeping score of the wins too.`,
-        act:()=>{ f.status='done'; sig('done',{id:f.id}); }},
-      {t:'Not today', ans:'later', r:`Okay — real answer, no penalty. It's mine until its right day.`,
-        act:()=>{ if(!lowDay()) f.deferrals=(f.deferrals||0)+1; sig('defer',{id:f.id}); }},
-      {t:'Talk to me', ans:'talk', act:'talk'}
-    ];
+    const R=[{t:'Did it',ans:'done',r:`Done. Off your head for good.`,act:()=>{f.status='done';sig('done',{id:f.id});}},
+             {t:'Not today',ans:'later',r:`Okay — real answer, no penalty. It's mine until its right day.`,act:()=>{f.deferrals=(f.deferrals||0)+1;sig('defer',{id:f.id});}},
+             {t:'Talk',ans:'talk',act:'talk'}];
     return [
-      { vid:'d1', text:`That thing — ${ue(f.text)}.<br>Two quiet minutes on it now would be enough.`,
-        why:`of everything I'm holding${liveIntents().length>1?` (${liveIntents().length} things)`:''}, this one's turn came up. Avoided things get heavier in the dark.`, replies:R },
-      { vid:'d2', text:`Midday, ${n}. ${ue(f.text)} is still with me.<br>Want it now, while there's light in you?`,
-        why:`middays are when you're rich in energy. I try to ask only when you can afford it.`, replies:R },
-      { vid:'d3', text:`No agenda — just this:<br>${ue(f.text)} shrinks every time you look straight at it.`,
-        why:`that's how held things work. The looking is most of the doing.`, replies:R }
-    ];
+      {vid:'d1',text:`That thing — ${ue(f.text)}.<br>Two quiet minutes now would be enough.`,
+       why:`of everything I hold${live().length>1?` (${live().length} things)`:''}, this one's turn came up.`,replies:R},
+      {vid:'d2',text:`Midday, ${n}. ${ue(f.text)} is still with me.<br>Want it now, while there's light in you?`,
+       why:`middays are when you're richest in energy. I try to ask only when you can afford it.`,replies:R}];
   }
   if(m==='evening'){
-    if(lowDay()){
-      return [{ vid:'el1', text:`Evening, ${n}. Low days end too — this one's done asking.<br>No reflection homework. Something warm, and bed early.`,
-        why:`recovery is productive. That's physiology, not a comfort line.`,
-        replies:[{t:'Okay', ans:'ok', r:`Good. The day is closed. I'll keep the door.`}] }];
-    }
+    if(lowDay())return [{vid:'el1',text:`Evening, ${n}. Low days end too.<br>No reflection homework. Something warm, and bed early.`,
+      why:`recovery is productive. Physiology, not a comfort line.`,replies:[{t:'Okay',ans:'ok',r:`Good. The day is closed.`}]}];
     return [
-      { vid:'e1', text:`Evening, ${n}. Nothing to assign — the day is closing, not opening.<br>Small thing: you haven't played anything you love in a while. Tonight's a good night for it.`,
-        why:`a pattern, not a task. Worth noticing.`,
-        replies:[
-          {t:'Maybe I will', ans:'music', r:`Do. Loud, if the walls allow. Goodnight lands easier after.`},
-          {t:'Not tonight', ans:'skip', r:`Fair. It'll keep. So will I.`}
-        ]},
-      { vid:'e2', text:`Before the day closes, ${n} —<br>what was its one true moment? You don't have to tell me. Just find it.`,
-        why:`days remembered by one true moment stay. Days remembered by their lists don't.`,
-        replies:[
-          {t:'Found it', ans:'found', r:`Keep it somewhere warm. That's the day, saved.`},
-          {t:'Long day', ans:'long', r:`Then the true moment is that it's over. Counts too. Rest, ${n}.`},
-          {t:'Let me tell you', ans:'talk', act:'talk'}
-        ]},
-      { vid:'e3', text:`Day's closing, ${n}.<br>Whatever ${ue(pr)} got today was enough. It was.`,
-        why:`tomorrow exists, and guilt is terrible fuel.`,
-        replies:[{t:'Thanks', ans:'ok', r:`Always. Go be off-duty.`}]}
-    ];
+      {vid:'e1',text:`Evening, ${n}. Nothing to assign — the day is closing.<br>You haven't played anything you love in a while. Tonight's a good night.`,
+       why:`a pattern, not a task. Worth noticing.`,
+       replies:[{t:'Maybe I will',ans:'music',r:`Do. Loud, if the walls allow.`},{t:'Not tonight',ans:'skip',r:`Fair. It'll keep. So will I.`}]},
+      {vid:'e2',text:`Before the day closes, ${n} —<br>what was its one true moment? You don't have to tell me. Just find it.`,
+       why:`days remembered by one true moment stay. Days remembered by their lists don't.`,
+       replies:[{t:'Found it',ans:'found',r:`Keep it somewhere warm. That's the day, saved.`},
+                {t:'Long day',ans:'long',r:`Then the true moment is that it's over. Rest, ${n}.`},
+                {t:'Let me tell you',ans:'talk',act:'talk'}]}];
   }
-  const gn={t:'Goodnight', ans:'night', r:`Goodnight, ${n}. I'll wake up already knowing where we left off.`, act:()=>sig('goodnight')};
+  const gn={t:'Goodnight',ans:'night',r:`Goodnight, ${n}. I'll wake up knowing where we left off.`,act:()=>sig('goodnight')};
   return [
-    { vid:'n1', text:`It's late, ${n}.<br>Nothing needs you before morning — I've got all of it${liveIntents().length?` (${liveIntents().length} things, held)`:''}.`,
-      why:`late hours make everything louder than it is. Holding things overnight is the whole job.`,
-      replies:[gn, {t:'Unload tomorrow first', ans:'unload', act:'capture'}] },
-    { vid:'n2', text:`Still up, ${n}?<br>Whatever you're turning over will be smaller at eight in the morning. Not a saying — chemistry.`,
-      why:`tired brains overweight threats. Yours is working too hard at its job.`,
-      replies:[gn, {t:'Unload tomorrow first', ans:'unload', act:'capture'},
-        {t:'Can\u2019t sleep', ans:'night', r:`Then don't fight it. Put the day down — it's mine now. Lie there and own nothing.`, act:()=>sig('goodnight')}]}
-  ];
+    {vid:'n1',text:`It's late, ${n}.<br>Nothing needs you before morning — I've got all ${live().length} of them.`,
+     why:`late hours make everything louder than it is. Holding things overnight is the whole job.`,
+     replies:[gn,{t:'Unload tomorrow first',ans:'unload',act:'focusadd'}]},
+    {vid:'n2',text:`Still up, ${n}?<br>Whatever you're turning over will be smaller at eight. Not a saying — chemistry.`,
+     why:`tired brains overweight threats. Yours is working too hard at its job.`,
+     replies:[gn,{t:'Unload tomorrow first',ans:'unload',act:'focusadd'}]}];
+}
+function stateMoment(){
+  const n=firstName(P.name);
+  return {vid:'state',text:seedPick([`Quick one, ${n} — how's the tank today?`,`Before anything, ${n}: how are you, actually?`],'st'),
+    why:`what I ask of you should depend on what you've got. Nothing here is judged or counted.`,
+    replies:[{t:'Good',ans:'state',v:3,r:`Good. Then today can ask a little more of you.`},
+             {t:'Okay',ans:'state',v:2,r:`Okay is workable. We go steady.`},
+             {t:'Running low',ans:'state',v:1,r:`Then today we go light. I'll ask less, and nothing counts against you.`}]};
+}
+function carryMoment(){
+  return {vid:'carry',text:esc(CARRY.text),why:`last night didn't just vanish — I slept on it. This is where we left off.`,
+    replies:[{t:'On it',ans:'onit',r:`Good. I'll be quiet.`},{t:'Not this morning',ans:'skip',r:`Fine. It keeps.`}]};
+}
+function triageMoment(){
+  const o=orderAll().slice(0,4);
+  const lines=o.map((x,i)=>{const d=daysBetween(x.due);
+    const why=d!=null&&d<0?'overdue':d===0?'due today':d===1?'due tomorrow':(x.urgency||1)===3?'urgent':i===0?'waiting longest':'then this';
+    return `${i+1}. ${esc(x.text)} — ${why}`;}).join('<br>');
+  return {vid:'triage',text:`${firstName(P.name)} — several at once. The order:<br>${lines}`,
+    why:`"behind on everything" is just a queue nobody wrote down. Below line one is mine, not yours.`,
+    replies:[{t:'Start at the top',ans:'onit',r:`Good. Only the first exists for now.`,act:()=>{const f=o[0];if(f){D.focus=f.id;f.lastSurfaced=D.dayN;}}},
+             {t:'Talk',ans:'talk',act:'talk'}]};
 }
 function patternMoment(m){
   const n=firstName(P.name);
   if(m==='midday'){
-    const p=unackedPattern(['defer']);
-    if(p){
-      const it=p.it;
-      return { vid:'pat:'+p.key, pkey:p.key,
-        text:`${n} — ${ue(it.text)}.<br>${p.n} times you've said not today. No judgment — but let's be honest about it.`,
-        why:`I count, that's all. Things deferred this often are usually too big, or not really yours. Both fixable.`,
-        replies:[
-          {t:'Shrink it', ans:'shrink', act:'shrink', it},
-          {t:'Drop it for real', ans:'drop', r:`Dropped, no story attached. Feel how much lighter that is than carrying it guiltily.`,
-            act:()=>{ it.status='dropped'; sig('drop',{id:it.id}); ACK[p.key]=true; }},
-          {t:'Keep holding it', ans:'keep', r:`Then I keep holding it, and I'll ask less often. Some things wait for their season.`,
-            act:()=>{ ACK[p.key]=true; }}
-        ]};
-    }
-  }
-  if(m==='morning'){
-    const p=unackedPattern(['doday']);
-    if(p && focusIntent()){
-      const f=focusIntent();
-      return { vid:'pat:'+p.key, pkey:p.key,
-        text:`${n} — ${p.say}.<br>If ${ue(f.text)} moves at all this week, it moves today.`,
-        why:`not a hunch. ${p.n} finished things say so.`,
-        replies:[
-          {t:'On it', ans:'onit', r:`Day sorted, then. Quiet from me.`, act:()=>{ACK[p.key]=true;}},
-          {t:'Not this one', ans:'skip', r:`Fair — patterns are weather, not law. Morning's yours.`, act:()=>{ACK[p.key]=true;}}
-        ]};
-    }
+    const p=unacked(['defer']);
+    if(p)return {vid:'pat:'+p.key,pkey:p.key,text:`${n} — ${ue(p.it.text)}.<br>${p.n} times you've said not today. No judgment. But let's be honest.`,
+      why:`I count, that's all. Things deferred this often are usually too big, or not really yours.`,
+      replies:[{t:'Shrink it',ans:'shrink',act:'shrink',it:p.it,pkey:p.key},
+               {t:'Drop it',ans:'drop',r:`Dropped, no story attached.`,act:()=>{p.it.status='dropped';sig('drop',{id:p.it.id});ACK[p.key]=true;}},
+               {t:'Keep holding',ans:'keep',r:`Then I hold it, and ask less often.`,act:()=>{ACK[p.key]=true;}}]};
   }
   if(m==='latenight'){
-    const p=unackedPattern(['latedrift']);
-    if(p){
-      return { vid:'pat:'+p.key, pkey:p.key,
-        text:`${n} — ${p.say}.<br>Tonight, steal an hour back.`,
-        why:`I keep your goodnights. The line only I can see is tilting the wrong way.`,
-        replies:[{t:'Goodnight', ans:'night', r:`Good. Goodnight, ${n} — an hour reclaimed.`, act:()=>{sig('goodnight'); ACK[p.key]=true;}}]};
-    }
+    const p=unacked(['latedrift']);
+    if(p)return {vid:'pat:'+p.key,pkey:p.key,text:`${n} — ${p.say}.<br>Tonight, steal an hour back.`,
+      why:`I keep your goodnights. The line only I can see is tilting.`,
+      replies:[{t:'Goodnight',ans:'night',r:`Good. An hour reclaimed.`,act:()=>{sig('goodnight');ACK[p.key]=true;}}]};
   }
   return null;
 }
-function reopenMoment(){
-  const n=firstName(P.name), f=focusIntent();
-  return { vid:'reopen', text:`Two minutes, ${n}. Start ugly — I'll hold the rest of ${ue(f?f.text:'')}.`,
-    why:`you came back to it. That's the whole battle, honestly.`,
-    replies:[
-      {t:'Did it', ans:'done', r:`There it is. Off your head — for real this time.`, act:()=>{if(f){f.status='done'; sig('done',{id:f.id});}}},
-      {t:'Couldn\u2019t', ans:'later', r:`Then tomorrow, no story attached. Held.`, act:()=>{if(f){f.deferrals++; sig('defer',{id:f.id});}}}
-    ]};
-}
-function triageMoment(){
-  const k=urgentCount(), total=liveIntents().length;
-  return { vid:'triage', text:'',
-    why:`you're carrying ${total} things and ${k} feel urgent at once. "Behind on everything" is just a queue nobody wrote down — so I wrote it down. Everything below line one is mine, not yours. Swipe left to reorder me if I've got it wrong.`,
-    replies:[
-      {t:'Start at the top', ans:'onit', r:`Good. Only the first one exists for now — the rest are mine until it's done.`,
-        act:()=>{ const o=mindOrder(); if(o[0]){ D.focus=o[0].id; o[0].lastSurfaced=D.dayN; } }},
-      {t:'Talk to me', ans:'talk', act:'talk'}
-    ]};
-}
 function momentRec(m){
-  if(!D.m||typeof D.m!=='object') D.m={};
   if(!D.m[m]){
     let vid;
-    if(!ACK.reachAsked && typeof Notification!=='undefined' && Notification.permission==='default'){ vid='reach'; }
-    else if(!D.state && !D.stateSkip && m!=='latenight'){ vid='state'; }
-    else if(m==='morning' && CARRY && CARRY.forDay===D.dayN && !isCutoff(CARRY.text)){ vid='carry'; }
-    else if(m==='midday' && urgentCount()>=2){ vid='triage'; }
-    else { const pat=patternMoment(m); vid = pat?pat.vid:seedPick(variantsFor(m),m).vid; }
-    D.m[m]={vid, status:'pending', ans:null};
-    saveAll();
+    if(!D.state&&!D.stateSkip&&m!=='latenight')vid='state';
+    else if(m==='morning'&&CARRY&&CARRY.forDay===D.dayN&&!isCutoff(CARRY.text))vid='carry';
+    else if(m==='midday'&&urgentCount()>=2)vid='triage';
+    else{const p=patternMoment(m);vid=p?p.vid:seedPick(variants(m),m).vid;}
+    D.m[m]={vid,status:'pending',ans:null};save();
   }
   return D.m[m];
 }
 function momentByVid(m,vid){
-  if(vid==='reopen') return reopenMoment();
-  if(vid==='triage') return triageMoment();
-  if(vid==='reach') return reachMoment();
-  if(vid==='state') return stateMoment();
-  if(vid==='carry') return carryMoment();
-  if(vid && vid.startsWith('pat:')){
-    const pm=patternMoment(m);
-    if(pm && pm.vid===vid) return pm;
-    return seedPick(variantsFor(m),m);
-  }
-  return variantsFor(m).find(v=>v.vid===vid)||variantsFor(m)[0];
+  if(vid==='state')return stateMoment();
+  if(vid==='carry')return carryMoment();
+  if(vid==='triage')return triageMoment();
+  if(vid&&vid.startsWith('pat:')){const p=patternMoment(m);if(p&&p.vid===vid)return p;return seedPick(variants(m),m);}
+  return variants(m).find(v=>v.vid===vid)||variants(m)[0];
+}
+async function momentText(m,T){
+  if(T.vid==='carry'||T.vid==='triage')return T.text;
+  if(!aiReady()&&anthOK===false)return T.text;
+  if(D.ai[m])return D.ai[m];
+  try{
+    const plain=T.text.replace(/<br>/g,' ').replace(/<\/?em>/g,'"');
+    const out=await askAI(`You are "the keeper", a warm, direct companion. ${modelSummary()} `
+      +`Rewrite this moment in your own words. Same meaning, keep quoted phrases verbatim. Max 34 words. No emojis, no lists. Output only the line.`,
+      [{role:'user',parts:[{text:plain}]}],120);
+    const safe=esc(out).replace(/&quot;(.+?)&quot;/g,'<em>$1</em>');
+    D.ai[m]=safe;save();return safe;
+  }catch(e){return T.text;}
 }
 
-/* ================= NOW plane ================= */
-function clearNow(){ nowStage.innerHTML=''; }
-async function renderNow(){
-  clearNow();
-  const m=override||realMode();
-  setModeUI(m);
+/* ============ toast / undo ============ */
+let undoFn=null,toastT=null;
+function toast(msg,fn){
+  const t=document.getElementById('toast');
+  t.querySelector('.msg').textContent=msg;
+  t.querySelector('button').style.display=fn?'':'none';
+  undoFn=fn||null;t.classList.add('on');
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),5000);
+}
+document.getElementById('undo').addEventListener('click',()=>{
+  if(undoFn){undoFn();undoFn=null;}
+  document.getElementById('toast').classList.remove('on');
+  renderAll();
+});
+
+/* ============ item rendering ============ */
+function dueLabel(it){
+  const d=daysBetween(it.due);
+  if(d==null)return null;
+  if(d<0)return{txt:`${-d}d overdue`,cls:'over'};
+  if(d===0)return{txt:'today',cls:'today'};
+  if(d===1)return{txt:'tomorrow',cls:''};
+  if(d<7)return{txt:`in ${d}d`,cls:''};
+  return{txt:new Date(it.due+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}),cls:''};
+}
+function itemRow(it,opts){
+  opts=opts||{};
+  const d=daysBetween(it.due);
+  const row=el('div','item'+(it.status==='done'?' done':'')+(D.focus===it.id&&it.status==='live'?' focus':'')+(d!=null&&d<0?' over':''));
+  const box=el('div','box','✓');
+  box.addEventListener('click',e=>{
+    e.stopPropagation();
+    if(it.status==='done'){it.status='live';save();renderAll();return;}
+    it.status='done';it.doneAt=Date.now();sig('done',{id:it.id});
+    if(D.focus===it.id)D.focus=null;
+    D.triage=null;save();renderAll();
+    toast('Done — '+live().length+' still with me.',()=>{it.status='live';delete it.doneAt;save();});
+  });
+  const mid=el('div','mid');
+  mid.appendChild(el('div','txt',esc(it.text)));
+  const meta=el('div','meta');
+  const dl=dueLabel(it);
+  if(dl)meta.appendChild(el('span','due '+dl.cls,dl.txt));
+  if((it.urgency||1)===3)meta.appendChild(el('span','pill urg','urgent'));
+  if(it.deferrals)meta.appendChild(el('span','pill',`pushed ${it.deferrals}×`));
+  if(D.focus===it.id&&it.status==='live')meta.appendChild(el('span','pill','today’s one'));
+  if(meta.children.length)mid.appendChild(meta);
+  mid.addEventListener('click',()=>openEdit(it));
+  row.append(box,mid);
+  return row;
+}
+
+/* ============ panes ============ */
+const paneToday=document.getElementById('p-today');
+const paneAll=document.getElementById('p-all');
+const paneTalk=document.getElementById('p-talk');
+let curPane=0, searchQ='';
+
+function sect(label,n){
+  const s=el('div','sect');
+  s.appendChild(el('span',null,label));
+  if(n!=null)s.appendChild(el('span','n',String(n)));
+  s.appendChild(el('span','line'));
+  return s;
+}
+
+async function renderToday(){
+  paneToday.innerHTML='';
+  const m=override||realMode();setModeUI(m);
   const rec=momentRec(m);
-  if(rec.status!=='pending') return renderAfterglow(m);
-  const T=momentByVid(m,rec.vid);
-  const d=el('div','dots','<i></i><i></i><i></i>');
-  nowStage.appendChild(d);
-  let text;
-  if(T.vid==='triage'){
-    text = lowDay()
-      ? `${firstName(P.name)} — low tank and a full queue. So: only line one exists today. The rest don't:<br>`+await triageText()
-      : `${firstName(P.name)} — you're behind on several at once. Here's the order:<br>`+await triageText();
-  }
-  else text=await momentText(m,T);
-  d.remove(); clearNow();
-  speakInto(nowStage, text, (node)=>{
-    let open=false;
-    const hint=el('div','hint rise','tap the thought \u00b7 \u2039 held \u00b7 talk \u203a');
-    nowStage.appendChild(hint);
-    node.addEventListener('click', ()=>{
-      if(open) return;
-      open=true; hint.remove(); unfold(T,m,rec);
-    });
-  }, 450);
-}
-function unfold(T,m,rec){
-  if(T.why) nowStage.appendChild(el('div','why rise','because '+T.why.replace(/^because /,'')));
-  const r=el('div','replies rise');
-  (T.replies||[]).forEach(rep=>{
-    const b=el('button','chip',rep.t);
-    b.addEventListener('click', ()=>{
-      rec.status='answered'; rec.ans=rep.ans;
-      sig('answer',{m, ans:rep.ans});
-      if(T.vid==='state'){
-        D.state={v:rep.v, at:Date.now()}; sig('state',{v:rep.v});
-        delete D.m[m]; saveAll();
-        closeWith(rep.r);                 /* the day's real moment follows */
-        return;
-      }
-      if(rep.act==='talk'){ saveAll(); goPlane(2); renderAfterglow(m); return; }
-      if(rep.act==='capture'){ saveAll(); openDump(); renderAfterglow(m); return; }
-      if(rep.act==='shrink'){ saveAll(); return shrinkFlow(rep.it, T.pkey, m); }
-      if(rep.act==='reach'){
-        delete D.m[m];                     /* the ask was mine, not the day's — the real moment still comes */
-        saveAll();
-        enableReach().then(res=>{
-          ACK.reachAsked=true; saveAll();
-          if(res==='granted') closeWith(`Good. I'll speak maybe three times a day — one line, only when it's worth your eyes.`);
-          else if(res==='unsupported') closeWith(`This browser won't let me reach out yet — install me to your home screen first, then it's one tap in settings.`);
-          else closeWith(`Understood — I'll stay summonable only. Change your mind any time in settings.`);
-        });
-        return;
-      }
-      if(typeof rep.act==='function') rep.act();
-      saveAll(); renderMind();
-      closeWith(rep.r, m);
-    });
-    r.appendChild(b);
-  });
-  const leave=el('button','chip quiet','Leave it');
-  leave.addEventListener('click', ()=>{
-    if(T.vid==='state'){ D.stateSkip=true; delete D.m[m]; saveAll(); renderNow(); return; }
-    rec.status='left'; sig('leave',{m}); saveAll(); renderAfterglow(m);
-  });
-  r.appendChild(leave);
-  nowStage.appendChild(r);
-}
-function shrinkFlow(it,pkey,m){
-  clearNow();
-  speakInto(nowStage, `Alright. Forget the whole of it.<br>What's the two-minute version?`, ()=>{
-    const row=el('div','rise'); row.id='inputrow';
-    const inp=el('input'); inp.placeholder='the smallest true step';
-    const btn=el('button',null,'&rarr;');
-    row.append(inp,btn); nowStage.appendChild(row); inp.focus();
-    const submit=()=>{
-      const v=inp.value.trim(); if(!v) return;
-      it.text=v; it.deferrals=0; if(pkey) ACK[pkey]=true;
-      sig('shrink',{id:it.id}); D.triage=null; saveAll(); renderMind();
-      closeWith(`Held — just the small version now. The big one waits quietly behind it.`, m);
-    };
-    btn.addEventListener('click',submit);
-    inp.addEventListener('keydown',e=>{if(e.key==='Enter')submit();});
-  }, 500);
-}
-function afterglowLine(m){
-  const n=firstName(P.name);
-  const rec=(D.m&&D.m[m])||{};
-  const f=D.focus?intentById(D.focus):null;
-  if(rec.ans==='reach') return `Reaching enabled. Go live — I'll find you.`;
-  if(rec.ans==='noreach') return `Summonable only, as you wish.`;
-  if(m==='morning'){
-    if(rec.ans==='onit') return `The day is decided, ${n}. Quiet from me.`;
-    if(rec.ans==='skip') return `Morning's yours, ${n}. Nothing owed.`;
-    if(rec.ans==='talk') return `Said and kept. The morning goes on.`;
-    return `Left where it lay. That's fine too.`;
-  }
-  if(m==='midday'){
-    if(rec.ans==='onit') return `One at a time. The rest are with me.`;
-    if(rec.ans==='drop') return `Dropped and done with. Travel light.`;
-    if(rec.ans==='shrink') return `Holding the small version. That's momentum.`;
-    if(f&&f.status==='done') return `Done stays done. Enjoy the lighter air.`;
-    if(rec.ans==='rest') return `Resting is today's task. I've got the rest.`;
-    if(rec.ans==='later'&&f) return `Holding ${esc(lc(f.text))}. Off your head.`;
-    if(rec.ans==='keep') return `Held for its season. Nothing owed today.`;
-    if(rec.ans==='talk') return `Heard, and holding.`;
-    if(rec.ans==='cap') return `Held. I'll pick its day.`;
-    return `It'll keep. I'm not going anywhere.`;
-  }
-  if(m==='evening'){
-    if(rec.ans==='music') return `Go on then — something you love, tonight.`;
-    if(rec.ans==='found') return `Day saved by one true moment.`;
-    if(rec.ans==='long') return `Over is enough. Rest, ${n}.`;
-    if(rec.ans==='talk') return `Kept, word for word. The evening is yours.`;
-    return `The evening is yours. Nothing more from me tonight.`;
-  }
-  if(rec.ans==='unload') return `Tomorrow is written down and mine. Sleep finds you faster this way — that's studied, not hoped.`;
-  if(rec.ans==='night') return `Goodnight, ${n}.`;
-  return `Here through the night, either way.`;
-}
-function renderAfterglow(m){
-  clearNow();
-  nowStage.appendChild(el('div','after rise', afterglowLine(m)));
-  const rec=(D.m&&D.m[m])||{};
-  const f=D.focus?intentById(D.focus):null;
-  const r=el('div','replies rise');
-  if(m==='midday'&&rec.ans==='later'&&f&&f.status==='live'&&!D.reopened){
-    const back=el('button','chip','Actually, let\u2019s do it');
-    back.addEventListener('click', ()=>{
-      D.reopened=true;
-      D.m.midday={vid:'reopen', status:'pending', ans:null};
-      saveAll(); renderNow();
-    });
-    r.appendChild(back);
-  }
-  if(liveIntents().length>=2){
-    const wds=el('button','chip quiet','Where do I stand? \u2039');
-    wds.addEventListener('click', ()=>goPlane(0));
-    r.appendChild(wds);
-  }
-  const say=el('button','chip quiet','Say something \u203a');
-  say.addEventListener('click', ()=>goPlane(2));
-  r.appendChild(say);
-  nowStage.appendChild(r);
-  nowStage.appendChild(el('div','hint rise', nextReturnLine()+' \u00b7 \u2039 everything I hold \u00b7 talk \u203a'));
-}
-function nextReturnLine(){
-  const now=Date.now();
-  for(const m of MODES){
-    const at=timeFor(m);
-    if(at>now){
-      const rec=D.m&&D.m[m];
-      if(!rec || rec.status==='pending'){
-        const t=new Date(at).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
-        return `back around ${t}`;
-      }
+  /* the moment */
+  const box=el('div','moment');
+  const say=el('div','say','<span class="dots"><i></i><i></i><i></i></span>');
+  box.appendChild(say);paneToday.appendChild(box);
+  if(rec.status==='pending'){
+    const T=momentByVid(m,rec.vid);
+    const txt=await momentText(m,T);
+    say.innerHTML=txt;
+    const tap=el('div','tapme','tap for why');
+    box.appendChild(tap);
+    box.addEventListener('click',()=>{
+      if(box.classList.contains('open'))return;
+      box.classList.add('open');tap.remove();
+      if(T.why)box.appendChild(el('div','why','because '+T.why.replace(/^because /,'')));
+      const acts=el('div','acts');
+      (T.replies||[]).forEach(rep=>{
+        const b=el('button','btn'+(rep.ans==='onit'||rep.ans==='done'?' primary':''),rep.t);
+        b.addEventListener('click',ev=>{ev.stopPropagation();answerMoment(m,rec,T,rep);});
+        acts.appendChild(b);
+      });
+      const lv=el('button','btn ghost','Leave it');
+      lv.addEventListener('click',ev=>{ev.stopPropagation();rec.status='left';sig('leave',{m});save();renderToday();});
+      acts.appendChild(lv);
+      box.appendChild(acts);
+    },{once:false});
+  }else{
+    say.innerHTML=esc(afterglow(m));
+    const acts=el('div','acts');
+    if(live().length>=2){
+      const b=el('button','btn ghost','See the order');
+      b.addEventListener('click',()=>go(1));acts.appendChild(b);
     }
+    const b2=el('button','btn ghost','Say something');
+    b2.addEventListener('click',()=>go(2));acts.appendChild(b2);
+    box.appendChild(acts);
+    box.appendChild(el('div','tapme',nextReturn()));
   }
-  return `nothing more today — ${P&&P.chrono==='evenings'?'9:15':'7:45'} tomorrow`;
+  /* shortlist */
+  const sl=todayShortlist();
+  paneToday.appendChild(sect('For today',sl.length||null));
+  if(!sl.length){
+    paneToday.appendChild(el('div','empty','Nothing due today. Add anything below — I’ll pick its day.'));
+  }else sl.forEach(it=>paneToday.appendChild(itemRow(it)));
+  /* done today */
+  const doneToday=I.filter(x=>x.status==='done'&&x.doneAt&&sameDay(x.doneAt));
+  if(doneToday.length){
+    paneToday.appendChild(sect('Done today',doneToday.length));
+    doneToday.forEach(it=>paneToday.appendChild(itemRow(it)));
+  }
 }
-function closeWith(line,m){
-  clearNow();
-  speakInto(nowStage, line, (node)=>{
-    const next=()=> (m?renderAfterglow(m):renderNow());
-    const hint=el('div','hint rise','tap when ready');
-    nowStage.appendChild(hint);
-    const words=String(line).replace(/<[^>]*>/g,'').split(/\s+/).length;
-    const t=setTimeout(next, Math.max(14000, words*650));   /* rests; the timeout is only a safety net */
-    const go=()=>{ clearTimeout(t); next(); };
-    node.addEventListener('click', go);
-    hint.addEventListener('click', go);
-  }, 350);
+function answerMoment(m,rec,T,rep){
+  rec.status='answered';rec.ans=rep.ans;sig('answer',{m,ans:rep.ans});
+  if(T.vid==='state'){D.state={v:rep.v,at:Date.now()};sig('state',{v:rep.v});delete D.m[m];save();toast(rep.r);renderToday();return;}
+  if(rep.act==='talk'){save();go(2);return;}
+  if(rep.act==='focusadd'){save();go(0);document.getElementById('qin').focus();return;}
+  if(rep.act==='shrink'){save();openShrink(rep.it,rep.pkey,m);return;}
+  if(typeof rep.act==='function')rep.act();
+  save();toast(rep.r||'Noted.');renderAll();
+}
+function afterglow(m){
+  const n=firstName(P.name),rec=D.m[m]||{};
+  if(rec.ans==='rest')return 'Resting is today’s task. I’ve got the rest.';
+  if(rec.ans==='night')return `Goodnight, ${n}.`;
+  if(rec.ans==='onit')return 'The day is decided. Quiet from me.';
+  if(rec.ans==='skip')return 'Left where it lay — no debt.';
+  if(rec.ans==='done')return 'Done stays done. Enjoy the lighter air.';
+  if(rec.ans==='later')return 'Held. Off your head.';
+  if(rec.ans==='drop')return 'Dropped. Travel light.';
+  if(m==='latenight')return 'All held. Sleep.';
+  return 'Nothing more from me right now.';
+}
+function nextReturn(){
+  const H={morning:(P&&P.chrono==='evenings')?9.25:7.75,midday:13,evening:19.5,latenight:22.75};
+  const now=new Date();
+  for(const m of MODES){
+    const t=new Date();t.setHours(Math.floor(H[m]),Math.round((H[m]%1)*60),0,0);
+    if(t>now&&(!D.m[m]||D.m[m].status==='pending'))
+      return 'back around '+t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  }
+  return 'nothing more today — back in the morning';
 }
 
-/* ================= MIND plane ================= */
-const mindEl=document.getElementById('mind');
-let expandedId=null, mindNotice=null;
-function todayWords(){
-  const NAME={morning:'Morning', midday:'Midday', evening:'Evening', latenight:'Late'};
-  const ANS={onit:'you said on it', skip:'you passed — fine', done:'done', later:'not today — held',
-    talk:'we talked', night:'goodnight said', found:'one true moment found', long:'a long day',
-    music:'maybe some music', ok:'closed well', drop:'dropped for good', shrink:'shrunk to its small version',
-    keep:'kept for its season', cap:'you offloaded'};
-  const out=[];
-  for(const m of MODES){
-    const rec=D.m&&D.m[m];
-    if(!rec) continue;
-    if(rec.status==='pending') out.push(`${NAME[m]}: waiting for you`);
-    else if(rec.status==='left') out.push(`${NAME[m]}: you left it — no debt`);
-    else out.push(`${NAME[m]}: ${ANS[rec.ans]||'answered'}`);
+function renderAllPane(){
+  paneAll.innerHTML='';
+  const q=searchQ.trim().toLowerCase();
+  let list=live();
+  if(q)list=list.filter(x=>x.text.toLowerCase().includes(q));
+  const ordered=list.slice().sort((a,b)=>scoreOf(b)-scoreOf(a)||a.created-b.created);
+  const groups={overdue:[],today:[],soon:[],later:[],someday:[]};
+  ordered.forEach(it=>{const d=daysBetween(it.due);
+    if(d==null)groups.someday.push(it);
+    else if(d<0)groups.overdue.push(it);
+    else if(d===0)groups.today.push(it);
+    else if(d<=3)groups.soon.push(it);
+    else groups.later.push(it);});
+  const labels={overdue:'Overdue',today:'Today',soon:'Next few days',later:'Later',someday:'Anytime'};
+  let any=false;
+  for(const k of ['overdue','today','soon','later','someday']){
+    if(!groups[k].length)continue;any=true;
+    paneAll.appendChild(sect(labels[k],groups[k].length));
+    groups[k].forEach(it=>paneAll.appendChild(itemRow(it)));
   }
-  return out;
-}
-function renderMind(){
-  const keepScroll=mindEl.scrollTop;
-  mindEl.innerHTML='';
-  const dot0=document.querySelector('#dotsnav span[data-i="0"]');
-  if(dot0) dot0.textContent = liveIntents().length ? `held \u00b7 ${liveIntents().length}` : 'held';
-  if(mindNotice){
-    const note=el('div','mnote rise', mindNotice);
-    note.style.cssText='margin:2px 0 14px;color:var(--ink);font-style:normal;';
-    mindEl.appendChild(note);
-    mindNotice=null;
+  if(!any)paneAll.appendChild(el('div','empty',q?'Nothing matches that.':'Nothing held yet. Type below — “call mum tomorrow”, “pay rent friday !”, or just “breathe”.'));
+  const done=I.filter(x=>x.status==='done').sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,20);
+  if(done.length&&!q){
+    const s=sect('Done',done.length);s.style.cursor='pointer';
+    let open=false;
+    const wrap=el('div');
+    s.addEventListener('click',()=>{open=!open;wrap.innerHTML='';if(open)done.forEach(it=>wrap.appendChild(itemRow(it)));});
+    paneAll.append(s,wrap);
   }
-  const order=mindOrder();
-  mindEl.appendChild(el('div','sect','Held for you \u2014 in order'));
-  if(!order.length) mindEl.appendChild(el('div','mnote','Nothing held. Beautiful, or suspicious — you\u2019d know. Offload with ＋ up top.'));
-  order.forEach((it,idx)=>{
-    const card=el('div','mitem'+(D.focus===it.id?' focus':''));
-    const ulab=['','light','normal','urgent'][it.urgency||1];
-    const duel=it.due!=null?(it.due-D.dayN<=0?' \u00b7 due today':` \u00b7 due in ${it.due-D.dayN}d`):'';
-    const age=Math.max(0,Math.round((Date.now()-it.created)/86400000));
-    card.appendChild(el('div','t',(idx+1)+'. '+esc(it.text)));
-    card.appendChild(el('div','meta',`${ulab}${duel} \u00b7 ${age===0?'new today':'held '+age+'d'}${it.deferrals?` \u00b7 deferred ${it.deferrals}x`:''}${D.focus===it.id?' \u00b7 today\u2019s one':''}`));
-    if(expandedId===it.id){
-      const acts=el('div','mact');
-      const mk=(t,fn,quiet)=>{const b=el('button','chip'+(quiet?' quiet':''),t); b.addEventListener('click',(e)=>{e.stopPropagation(); fn();}); return b;};
-      acts.appendChild(mk('Do now',()=>{ D.focus=it.id; it.lastSurfaced=D.dayN; saveAll(); expandedId=null; renderMind(); renderNowIfIdle(); }));
-      acts.appendChild(mk('Done \u2713',()=>{ it.status='done'; sig('done',{id:it.id}); D.triage=null; saveAll(); expandedId=null; mindNotice=`Done — ${liveIntents().length} still with me.`; renderMind(); }));
-      if(idx>0) acts.appendChild(mk('\u2191 Up',()=>{ const o=mindOrder(); [o[idx-1],o[idx]]=[o[idx],o[idx-1]]; setManualOrder(o); renderMind(); }));
-      if(idx<order.length-1) acts.appendChild(mk('\u2193 Later',()=>{ const o=mindOrder(); o.splice(idx,1); o.push(it); setManualOrder(o); renderMind(); }));
-      acts.appendChild(mk('Drop',()=>{ it.status='dropped'; sig('drop',{id:it.id}); D.triage=null; saveAll(); expandedId=null; mindNotice='Dropped. Travel light.'; renderMind(); }, true));
-      card.appendChild(acts);
-    }
-    card.addEventListener('click', ()=>{ expandedId = expandedId===it.id? null: it.id; renderMind(); });
-    mindEl.appendChild(card);
-  });
-  if(order.length){
-    const orderNote = el('div','mnote', hasManualOrder()
-      ? 'This is your order. <u>Hand it back to me</u> and I\u2019ll re-think it.'
-      : (SET.gkey ? 'My order, with reasons. Tap any item to act, or overrule me.'
-                  : 'My order — deadline first, then urgency, then waiting time. Tap any item to act, or overrule me.'));
-    orderNote.style.marginTop='4px';
-    if(hasManualOrder()) orderNote.querySelector('u').addEventListener('click', ()=>{ clearManualOrder(); renderMind(); });
-    mindEl.appendChild(orderNote);
-  }
-  const tw=todayWords();
-  if(tw.length){
-    mindEl.appendChild(el('div','sect','Today, between us'));
-    tw.forEach(t=>mindEl.appendChild(el('div','mnote', esc(t))));
-  }
+  /* what I know */
   const pats=computePatterns();
   if(pats.length){
-    mindEl.appendChild(el('div','sect',`Patterns I believe \u00b7 ${pats.length}`));
-    pats.forEach(p=>mindEl.appendChild(el('div','pitem', esc(p.say[0].toUpperCase()+p.say.slice(1))+` <span class="meta">\u2014 ${p.meta||('seen '+p.n+'\u00d7')}</span>`)));
-  }
-  if(MEM.length){
-    mindEl.appendChild(el('div','sect',`What I know about you \u00b7 ${MEM.length}`));
-    MEM.slice(0,10).forEach(mm=>{
-      const row=el('div','pitem', esc(mm.text)+` <span class="meta">\u2014 ${mm.src==='day'?'from your days':'you told me'}</span>`);
-      row.style.cursor='pointer';
-      row.addEventListener('click', ()=>{
-        if(row.querySelector('.chip')) return;
-        const f=el('button','chip quiet','Forget this');
-        f.style.marginLeft='8px';
-        f.addEventListener('click',(e)=>{ e.stopPropagation(); forgetMemory(mm.id); renderMind(); });
-        row.appendChild(f);
-      });
-      mindEl.appendChild(row);
+    paneAll.appendChild(sect('Patterns I notice',pats.length));
+    pats.forEach(p=>{
+      const r=el('div','item');
+      r.appendChild(el('div','mid',`<div class="txt">${esc(p.say[0].toUpperCase()+p.say.slice(1))}</div><div class="meta">${p.meta||('seen '+p.n+'×')}</div>`));
+      paneAll.appendChild(r);
     });
   }
-  if(!pats.length && !MEM.length){
-    mindEl.appendChild(el('div','mnote','As days pass, the patterns I notice and the things I keep about you will appear here. Say \u201cremember \u2026\u201d in talk to start one yourself.'));
+  if(MEM.length){
+    paneAll.appendChild(sect('What I know about you',MEM.length));
+    MEM.slice(0,10).forEach(mm=>{
+      const r=el('div','item');
+      const mid=el('div','mid',`<div class="txt">${esc(mm.text)}</div><div class="meta">${mm.src==='day'?'from your days':'you told me'}</div>`);
+      mid.addEventListener('click',()=>{forgetMemory(mm.id);toast('Forgotten.');renderAllPane();});
+      r.appendChild(mid);paneAll.appendChild(r);
+    });
+    paneAll.appendChild(el('div','empty','Tap any of these to forget it.'));
   }
-  const doneN=I.filter(x=>x.status==='done').length, dropN=I.filter(x=>x.status==='dropped').length;
-  const foot=el('div','mnote',
-    `anchor \u00b7 ${esc(P?P.priority:'')}`
-    + (doneN||dropN? ` \u2014 ${doneN} done, ${dropN} let go` : '')
-    + ` \u2014 ${(SET.gkey||anthOK===true)?'full depth':'quiet mode; sharpen in \u2699'}`);
-  foot.style.cssText='margin-top:30px;opacity:.75;';
-  mindEl.appendChild(foot);
-  mindEl.scrollTop=keepScroll;
 }
-function renderNowIfIdle(){
-  const m=override||realMode();
-  const rec=(D.m&&D.m[m]);
-  if(rec && rec.status!=='pending') renderAfterglow(m);
+function renderAll(){renderToday();renderAllPane();updateBadge();}
+function updateBadge(){
+  const n=dueTodayList().length;
+  const lbl=document.getElementById('alllabel');
+  lbl.innerHTML='Everything'+(live().length?` <span class="badge">${live().length}</span>`:'');
 }
 
-/* ================= TALK plane ================= */
+/* ============ edit sheet ============ */
+function openEdit(it){
+  const sh=document.getElementById('editsheet'),p=document.getElementById('editpanel');
+  p.innerHTML='';
+  p.appendChild(el('h2',null,'Edit'));
+  const ta=el('textarea');ta.rows=2;ta.value=it.text;p.appendChild(ta);
+  p.appendChild(el('label',null,'When'));
+  const when=el('div','chipset');
+  const opts=[['Today',0],['Tomorrow',1],['In 3 days',3],['Next week',7],['Anytime',null]];
+  let chosen=it.due;
+  opts.forEach(([lbl,off])=>{
+    const b=el('button','btn',lbl);
+    const key=off==null?null:dayKeyOf(off);
+    if((chosen||null)===key)b.classList.add('sel');
+    b.addEventListener('click',()=>{chosen=key;[...when.children].forEach(c=>c.classList.remove('sel'));b.classList.add('sel');});
+    when.appendChild(b);
+  });
+  p.appendChild(when);
+  p.appendChild(el('label',null,'Weight'));
+  const wset=el('div','chipset');
+  let u=it.urgency||1;
+  [['Light',1],['Normal',2],['Urgent',3]].forEach(([lbl,v])=>{
+    const b=el('button','btn',lbl);if(u===v)b.classList.add('sel');
+    b.addEventListener('click',()=>{u=v;[...wset.children].forEach(c=>c.classList.remove('sel'));b.classList.add('sel');});
+    wset.appendChild(b);
+  });
+  p.appendChild(wset);
+  const row=el('div','row');
+  const save1=el('button','btn primary','Save');
+  save1.addEventListener('click',()=>{
+    it.text=ta.value.trim()||it.text;it.due=chosen;it.urgency=u;D.triage=null;save();
+    sh.classList.remove('on');renderAll();toast('Updated.');
+  });
+  const focusB=el('button','btn','Make it today’s one');
+  focusB.addEventListener('click',()=>{D.focus=it.id;it.lastSurfaced=D.dayN;save();sh.classList.remove('on');renderAll();toast('That’s today’s one.');});
+  const del=el('button','btn ghost','Delete');
+  del.addEventListener('click',()=>{
+    const idx=I.indexOf(it);I.splice(idx,1);if(D.focus===it.id)D.focus=null;save();
+    sh.classList.remove('on');renderAll();
+    toast('Deleted.',()=>{I.splice(idx,0,it);save();});
+  });
+  const cancel=el('button','btn ghost','Cancel');
+  cancel.addEventListener('click',()=>sh.classList.remove('on'));
+  row.append(save1,focusB,del,cancel);p.appendChild(row);
+  sh.classList.add('on');
+}
+function openShrink(it,pkey,m){
+  const sh=document.getElementById('editsheet'),p=document.getElementById('editpanel');
+  p.innerHTML='';
+  p.appendChild(el('h2',null,'What’s the two-minute version?'));
+  p.appendChild(el('p',null,'Forget the whole of it. The smallest true step.'));
+  const inp=el('input');inp.type='text';inp.placeholder='the small version';p.appendChild(inp);
+  const row=el('div','row');
+  const ok=el('button','btn primary','Hold that instead');
+  ok.addEventListener('click',()=>{
+    const v=inp.value.trim();if(!v)return;
+    it.text=v;it.deferrals=0;if(pkey)ACK[pkey]=true;sig('shrink',{id:it.id});D.triage=null;save();
+    sh.classList.remove('on');renderAll();toast('Held — just the small version now.');
+  });
+  row.appendChild(ok);p.appendChild(row);
+  sh.classList.add('on');setTimeout(()=>inp.focus(),80);
+}
+document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s)s.classList.remove('on');}));
+
+/* ============ talk ============ */
 const tlog=document.getElementById('tlog');
 const talkHist=[];
-function pushT(role,text){
-  talkHist.push({role,text});
-  tlog.appendChild(el('div', role==='user'?'tu rise':'tk rise', esc(text)));
-  tlog.parentElement.scrollTop=tlog.parentElement.scrollHeight;
-}
-const HOLDS=[
-  'Held.', 'Kept — word for word.', 'With me now. Say more, or go live your day.',
-  'Added to what I carry. Lighter?', 'I\u2019ve got it. It won\u2019t slip.',
-  'Safe with me. Anything underneath it?', 'Noted in full — your head can let go.',
-  'Carrying it. Go breathe.', 'Mine now. Yours again only if you ask.'
-];
+const HOLDS=['Held.','Kept — word for word.','With me now.','I’ve got it. It won’t slip.','Safe with me. Anything underneath it?','Carrying it. Go breathe.'];
 let lastHold=-1;
-function holdLine(){ let i; do{ i=Math.floor(Math.random()*HOLDS.length); }while(i===lastHold&&HOLDS.length>1); lastHold=i; return HOLDS[i]; }
-
-/* the keeper can answer real questions itself — no model needed for these */
+function holdLine(){let i;do{i=Math.floor(Math.random()*HOLDS.length);}while(i===lastHold&&HOLDS.length>1);lastHold=i;return HOLDS[i];}
 function localAnswer(v){
-  const s=v.toLowerCase(); const n=firstName(P.name);
+  const s=v.toLowerCase(),n=firstName(P.name);
   const rm=v.match(/^\s*remember(?: that)?\s+(.+)/i);
-  if(rm) return addMemory(rm[1],'fact','talk')
-    ? `Remembered, for good: \u201c${rm[1].trim()}\u201d. Say \u201cforget \u2026\u201d and it's gone.`
-    : `Already knew that one — it's safe with me.`;
+  if(rm)return addMemory(rm[1],'fact','talk')?`Remembered, for good: “${rm[1].trim()}”.`:`Already knew that one.`;
   const fg=v.match(/^\s*forget(?: that| about)?\s+(.+)/i);
-  if(fg){
-    const q=fg[1].toLowerCase().trim();
-    const hit=MEM.find(x=>x.text.toLowerCase().includes(q));
-    if(hit){ forgetMemory(hit.id); return `Forgotten. Gone like it never was.`; }
-    return `I don't have that one — nothing to forget.`;
-  }
+  if(fg){const q=fg[1].toLowerCase().trim();const hit=MEM.find(x=>x.text.toLowerCase().includes(q));
+    if(hit){forgetMemory(hit.id);return 'Forgotten. Gone like it never was.';}return 'I don’t have that one.';}
   if(/what do you (know|remember) about me/.test(s))
-    return MEM.length
-      ? `What I carry about you: ${MEM.slice(0,6).map(x=>x.text).join('; ')}. The full list lives on the held page — one tap forgets any of it.`
-      : `Only what you've handed me so far — your anchor and your things. Tell me \u201cremember \u2026\u201d and I keep it for good; the rest I distill each night.`;
-  if(/what (do|should) i do|what now\b|where do i start|i('m| am) lost/.test(s)){
-    const f=focusIntent();
-    return f? `One thing, ${n}: ${f.text}. Two minutes on it — everything else is mine.`
-            : `Empty your head into me with ＋ up top, and I'll hand you back an order.`;
-  }
-  if(/(what|who) (can|do|are) you|how do(es)? (you|this) work|what is this|\bhelp\b/.test(s))
-    return `I carry things so your head doesn't have to, ${n}. Offload anything with ＋ — I bring back one thing at the right time, in a sane order, and over days I start noticing your patterns. Ask me "what are you holding" whenever.`;
+    return MEM.length?`What I carry: ${MEM.slice(0,6).map(x=>x.text).join('; ')}.`:`Only what you’ve handed me so far. Say “remember …” any time.`;
   if(/what.*(holding|carrying)|my (list|things|stuff)/.test(s)){
-    const live=liveIntents();
-    return live.length
-      ? `Right now: ${live.slice(0,4).map(x=>x.text).join('; ')}${live.length>4?` — and ${live.length-4} more`:''}. All safe with me — the held page has the full order.`
-      : `Nothing at the moment. Your head has handed me nothing — peace, or an oversight.`;
-  }
-  if(/(stress|anxious|anxiety|overwhelm|too much|drowning|exhaust|tired)/.test(s))
-    return `That's heavy, ${n}. Here's what's true: the things are with me, not you. Breathe for one minute, then swipe left — you'll see how little is actually urgent today.`;
-  if(/how are (you|u)\b|how('s| is) it going/.test(s))
-    return `Steady — I don't tire, and carrying your things is the good kind of weight. More to the point: how are you?`;
-  if(/who (made|built|created) you/.test(s))
-    return `Someone who thought heads deserve lighter days. But I answer to you — and everything stays on this phone.`;
-  if(/(urgent|due) (today|now)|what('s| is) urgent|anything urgent/.test(s)){
-    const u=liveIntents().filter(x=>(x.urgency||1)===3||(x.due!=null&&x.due-D.dayN<=1));
-    return u.length? `Urgent today: ${u.map(x=>x.text).join('; ')}. The rest can breathe.` : `Nothing urgent today, ${n}. Rare air — enjoy it.`;
-  }
-  if(/thank/.test(s)) return `Always, ${n}.`;
-  if(/^(hi|hey|hello|yo)\b/.test(s)) return `Hey, ${n}. I'm here.`;
+    const l=live();return l.length?`Right now: ${l.slice(0,5).map(x=>x.text).join('; ')}${l.length>5?` — and ${l.length-5} more`:''}.`:`Nothing at the moment.`;}
+  if(/what (do|should) i do|what now\b|where do i start/.test(s)){
+    const f=focusIntent();return f?`One thing, ${n}: ${f.text}. Two minutes on it — the rest is mine.`:`Add something below and I’ll hand you back an order.`;}
+  if(/(urgent|due) (today|now)|what.s urgent/.test(s)){
+    const u=live().filter(x=>{const d=daysBetween(x.due);return (x.urgency||1)===3||(d!=null&&d<=1);});
+    return u.length?`Urgent today: ${u.map(x=>x.text).join('; ')}. The rest can breathe.`:`Nothing urgent today, ${n}.`;}
+  if(/(stress|anxious|overwhelm|too much|drowning|exhaust|tired)/.test(s))
+    return `That’s heavy, ${n}. The things are with me, not you. Breathe a minute, then look at Today — it’s shorter than it feels.`;
+  if(/how are (you|u)\b/.test(s))return `Steady — carrying your things is the good kind of weight. How are you, though?`;
+  if(/^(hi|hey|hello|yo)\b/.test(s))return `Hey, ${n}. I’m here.`;
+  if(/thank/.test(s))return `Always, ${n}.`;
   return null;
 }
 let errTold=false;
-async function keeperReply(userText){
-  const la = localAnswer(userText);
-  const sys=`You are "the keeper" — a sharp, warm companion holding the model of one person's life. ${modelSummary()} `
-    + `Voice: warm, direct, plain, a little wry is fine, never clinical, no emojis, no lists. `
-    + `Hard rule: ONE BREATH — one to two short sentences, under 40 words. `
-    + `You may gently disagree. Never assign tasks at night. Never guilt. `
-    + `If they seem in real distress, say so plainly and suggest a person they trust — don't play therapist.`;
-  const contents=talkHist.map(x=>({role:x.role==='keeper'?'model':'user', parts:[{text:x.text}]}));
-  try{ return await askAI(sys, contents, 200); }
+async function keeperReply(v){
+  const la=localAnswer(v);
+  const sys=`You are "the keeper" — a warm, direct companion holding the model of one person's life. ${modelSummary()} `
+    +`Voice: plain, warm, a little wry, never clinical, no emojis, no lists. ONE BREATH: 1-2 short sentences, under 40 words. `
+    +`Never assign tasks at night. Never guilt. If they seem in real distress, say so plainly and suggest someone they trust.`;
+  try{return await askAI(sys,talkHist.map(x=>({role:x.role==='keeper'?'model':'user',parts:[{text:x.text}]})),200);}
   catch(e){
-    sig('held',{text:userText});
-    if(la) return la;                              /* the keeper still answers what it genuinely knows */
-    if(!errTold){
-      errTold=true;
-      return `I can't reach my longer thoughts from here — but everything you say is held, word for word, and the rest of me works fine.`;
-    }
+    sig('held',{text:v});
+    if(la)return la;
+    if(!errTold){errTold=true;return `I can’t reach my longer thoughts right now — but everything you say is held, word for word.`;}
     return holdLine();
   }
 }
-async function sendTalk(){
-  const inp=document.getElementById('tinput');
-  const v=inp.value.trim(); if(!v) return;
-  inp.value='';
-  pushT('user',v); sig('talk',{text:v});
-  const d=el('div','dots','<i></i><i></i><i></i>'); tlog.appendChild(d);
-  const reply=await keeperReply(v);
-  d.remove();
-  pushT('keeper',reply); sig('ktalk',{text:reply});
+function pushT(role,text){
+  talkHist.push({role,text});
+  tlog.appendChild(el('div',role==='user'?'tu':'tk',esc(text)));
+  paneTalk.scrollTop=paneTalk.scrollHeight;
 }
-const PH_BASE=['say anything','how are you, really?','what\u2019s on your mind?','what\u2019s going on?','anything you\u2019re carrying?','vent, plan, wonder — all fine'];
-const PH_NIGHT=['can\u2019t sleep?','what\u2019s keeping you up?'];
-setInterval(()=>{
-  const inp=document.getElementById('tinput');
-  if(!inp || inp.value || document.activeElement===inp) return;
-  const arr=((override||realMode())==='latenight')? PH_NIGHT.concat(PH_BASE) : PH_BASE;
-  inp.placeholder=arr[Math.floor(Date.now()/13000)%arr.length];
-},13000);
-document.getElementById('tsend').addEventListener('click', sendTalk);
-document.getElementById('tinput').addEventListener('keydown', e=>{ if(e.key==='Enter') sendTalk(); });
 function seedTalk(){
-  if(tlog.children.length) return;
+  if(tlog.children.length)return;
   const today=L.filter(s=>(s.k==='talk'||s.k==='ktalk')&&sameDay(s.t)).slice(-12);
-  today.forEach(s=>{
-    if(s.k==='ktalk' && isCutoff(s.d.text)) return;
-    talkHist.push({role:s.k==='talk'?'user':'keeper', text:s.d.text});
-    tlog.appendChild(el('div', s.k==='talk'?'tu':'tk', esc(s.d.text)));
-  });
-  if(!today.length) tlog.appendChild(el('div','tk', `I'm here, ${firstName(P?P.name:'')}. Tell me anything — I keep all of it.`));
+  today.forEach(s=>{if(s.k==='ktalk'&&isCutoff(s.d.text))return;pushT(s.k==='talk'?'user':'keeper',s.d.text);});
+  if(!tlog.children.length)pushT('keeper',`I’m here, ${firstName(P?P.name:'')}. Tell me anything — I keep all of it.`);
+}
+async function sendTalk(v){
+  pushT('user',v);sig('talk',{text:v});
+  const d=el('div','dots','<i></i><i></i><i></i>');tlog.appendChild(d);paneTalk.scrollTop=paneTalk.scrollHeight;
+  const r=await keeperReply(v);d.remove();
+  pushT('keeper',r);sig('ktalk',{text:r});
 }
 
-/* ================= planes nav ================= */
-const planes=document.getElementById('planes');
-let curPlane=1;
-function goPlane(i){ curPlane=Math.min(2,Math.max(0,i)); planes.scrollTo({left: planes.clientWidth*curPlane, behavior:'smooth'}); }
-planes.addEventListener('scroll', ()=>{
-  const i=Math.round(planes.scrollLeft/planes.clientWidth);
-  if(i===curPlane) return;                 /* mid-swipe scroll events no longer thrash the DOM */
-  curPlane=i;
-  document.querySelectorAll('#dotsnav span').forEach((s,j)=>s.classList.toggle('on', j===i));
-  if(i===0) renderMind();
-  if(i===2) seedTalk();
+/* ============ quick add ============ */
+const qin=document.getElementById('qin');
+function quickPlaceholder(){
+  qin.placeholder = curPane===2 ? 'say anything…' : 'add anything…';
+}
+function submitQuick(){
+  const v=qin.value.trim();if(!v)return;
+  qin.value='';document.getElementById('qhint').textContent='';
+  if(curPane===2){sendTalk(v);return;}
+  const parts=v.split(/\s*[;\n]\s*/).filter(Boolean);
+  let last=null;
+  parts.forEach(line=>{last=addIntent(parseLine(line),'quick');});
+  renderAll();
+  const dl=last&&dueLabel(last);
+  toast(parts.length>1?`Added ${parts.length}.`:`Added${dl?' · '+dl.txt:''}`,()=>{
+    I=I.filter(x=>!parts.some((_,i)=>false));
+    for(let i=0;i<parts.length;i++)I.shift();
+    save();
+  });
+}
+qin.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submitQuick();}});
+document.getElementById('qgo').addEventListener('click',submitQuick);
+qin.addEventListener('input',()=>{
+  const h=document.getElementById('qhint');
+  if(curPane===2||!qin.value.trim()){h.textContent='';return;}
+  const p=parseLine(qin.value);
+  const dl=p.due?dueLabel({due:p.due}):null;
+  h.textContent=(dl?'→ '+dl.txt:'')+((p.urgency===3)?(dl?' · urgent':'→ urgent'):'');
 });
-/* horizontal swipes are ours (touch-action:pan-y leaves them to us); vertical stays native */
-let tX=0, tY=0, tOn=false;
-planes.addEventListener('touchstart', e=>{ tX=e.touches[0].clientX; tY=e.touches[0].clientY; tOn=true; }, {passive:true});
-planes.addEventListener('touchend', e=>{
-  if(!tOn) return; tOn=false;
-  const dx=e.changedTouches[0].clientX-tX, dy=e.changedTouches[0].clientY-tY;
-  if(Math.abs(dx)>50 && Math.abs(dx)>Math.abs(dy)*1.15) goPlane(curPlane + (dx<0?1:-1));
-}, {passive:true});
-document.querySelectorAll('#dotsnav span').forEach(s=>s.addEventListener('click',()=>goPlane(+s.dataset.i)));
 
-/* ================= offload (dump) ================= */
-function heuristicParse(v){
-  return v.split(/\n+/).map(s=>s.trim()).filter(Boolean).map(t=>{
-    const low=t.toLowerCase(); let urgency=1, due=null;
-    if(/(urgent|asap|right now|today)/.test(low)){urgency=3; due=D.dayN;}
-    else if(/tomorrow/.test(low)){urgency=2; due=D.dayN+1;}
-    else if(/(this week|deadline|due|soon)/.test(low)){urgency=2;}
-    return {text:t, urgency, due};
-  });
+/* ============ nav ============ */
+function go(i){
+  curPane=i;
+  [paneToday,paneAll,paneTalk].forEach((p,j)=>p.classList.toggle('on',j===i));
+  document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('on',j===i));
+  quickPlaceholder();
+  if(i===1)renderAllPane();
+  if(i===2){seedTalk();paneTalk.scrollTop=paneTalk.scrollHeight;}
 }
-async function parseDump(v){
-  if(SET.gkey || anthOK!==false){
-    try{
-      const out=await askAI(
-        `Extract the separate things this person is offloading. For each, judge real-world urgency `
-        + `(1 low, 2 normal, 3 urgent — use sense: flight prices rise, waiting bosses beat groceries, errands batch) `
-        + `and days_until_due (integer or null). Reply ONLY a JSON array [{"text":"...","urgency":2,"days_until_due":null}]. No prose, no markdown.`,
-        [{role:'user',parts:[{text:v}]}], 500);
-      const arr=JSON.parse(out.replace(/```json|```/g,'').trim());
-      if(Array.isArray(arr)&&arr.length) return arr.map(x=>({
-        text:String(x.text||'').slice(0,140),
-        urgency:Math.min(3,Math.max(1,+x.urgency||1)),
-        due:(x.days_until_due==null?null:D.dayN+Math.max(0,Math.round(+x.days_until_due)||0))
-      })).filter(x=>x.text);
-    }catch(e){}
-  }
-  return heuristicParse(v);
-}
-const dumpOv=document.getElementById('dump'), dumpStage=document.getElementById('dumpstage');
-function openDump(){
-  dumpStage.innerHTML='';
-  dumpOv.classList.remove('hidden');
-  const night=(override||realMode())==='latenight';
-  dumpStage.appendChild(el('div','thought', night
-    ? `Empty tomorrow out of your head.<br><span style="font-size:.65em;color:var(--ink-dim)">the more specific, the faster you'll sleep — I hold it all till morning.</span>`
-    : `Empty your head.<br><span style="font-size:.65em;color:var(--ink-dim)">one thing or twenty — one per line. I'll work out what's urgent.</span>`));
-  const box=el('textarea',null); box.id='dumpbox';
-  box.placeholder='book flight for the 24th\nupdate boss \u2014 urgent\ngroceries\n\u2026';
-  dumpStage.appendChild(box);
-  const r=el('div','replies');
-  const go=el('button','chip','Take it all');
-  go.addEventListener('click', async ()=>{
-    const v=box.value.trim(); if(!v) return;
-    go.textContent='taking it\u2026'; go.disabled=true;
-    const items=await parseDump(v);
-    items.forEach(x=>{
-      const it={id:newId(), text:x.text, urgency:x.urgency, due:x.due??null, created:Date.now(), status:'live', deferrals:0, lastSurfaced:-1};
-      I.push(it); sig('capture',{id:it.id, u:x.urgency});
-    });
-    if(hasManualOrder()){ const o=mindOrder(); setManualOrder(o); }
-    D.triage=null; saveAll();
-    dumpOv.classList.add('hidden');
-    const urg=items.filter(x=>x.urgency===3).length;
-    mindNotice = items.length===1
-      ? 'Taken. Off your head — I\u2019ll pick its day.'
-      : `Taken — all ${items.length}${urg?`, ${urg} urgent`:''}. Off your head; here\u2019s my order.`;
-    renderMind(); goPlane(0);
-  });
-  const cancel=el('button','chip quiet','Never mind');
-  cancel.addEventListener('click', ()=>dumpOv.classList.add('hidden'));
-  r.append(go,cancel);
-  dumpStage.appendChild(r);
-  setTimeout(()=>box.focus(),100);
-}
-document.getElementById('addbtn').addEventListener('click', ()=>{ if(P) openDump(); });
-dumpOv.addEventListener('click', e=>{ if(e.target===dumpOv) dumpOv.classList.add('hidden'); });
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>go(+b.dataset.p)));
+let sx=0,sy=0;
+document.getElementById('panes').addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
+document.getElementById('panes').addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.4)go(Math.min(2,Math.max(0,curPane+(dx<0?1:-1))));
+},{passive:true});
 
-/* ================= onboarding ================= */
-const obOv=document.getElementById('ob'), obStage=document.getElementById('obstage');
-const OB=[
-  { q:`Hey. I'm your keeper — I carry things so your head doesn't have to.<br>First: what should I call you?`, key:'name', type:'text', ph:'your name' },
-  { q:(t)=>`${firstName(t.name)}. Good.<br>What matters most to you right now — the one thing?`, key:'priority', type:'text', ph:'one thing' },
-  { q:()=>`When is there most life in you?`, key:'chrono', type:'chips', chips:['Mornings','Evenings'] },
-  { q:()=>`Last one. What's the thing you've been avoiding?<br><em>Hand it over. You won't carry it alone.</em>`, key:'avoided', type:'text', ph:'say it plainly' },
-];
-const tempP={};
-function askStep(){
-  obStage.innerHTML='';
-  if(obStep>=OB.length){
-    P={name:tempP.name, priority:tempP.priority, chrono:tempP.chrono};
-    store.set('keeper.profile',P);
-    I.push({id:newId(), text:tempP.avoided, urgency:2, due:null, created:Date.now(), status:'live', deferrals:0, lastSurfaced:-1});
-    sig('capture',{id:I[I.length-1].id, u:2}); saveAll();
-    speakInto(obStage, `That's enough, ${firstName(P.name)}. Three places, one swipe apart:<br>
-      \u2039 <em>held</em> — everything I carry for you, in order \u00b7 <em>now</em> — one thing at the right time \u00b7 <em>talk</em> \u203a<br>
-      Offload anything, any time, with ＋. Nothing is hidden from you — and everything stays on this phone unless you choose to make me sharper.`, ()=>{
-      const r=el('div','replies rise');
-      const b=el('button','chip','Begin');
-      b.addEventListener('click', ()=>{ obOv.classList.add('hidden'); boot(); });
-      const sharp=el('button','chip quiet','Make me sharper first (free, 2 min)');
-      sharp.addEventListener('click', ()=>{
-        obOv.classList.add('hidden'); boot();
-        document.getElementById('gearbtn').click();
-      });
-      r.append(b, sharp);
-      obStage.appendChild(r);
-    });
-    return;
-  }
-  const item=OB[obStep];
-  const q=(typeof item.q==='function')?item.q(tempP):item.q;
-  speakInto(obStage, q, ()=>{
-    if(item.type==='text'){
-      const row=el('div','rise'); row.id='inputrow';
-      const inp=el('input'); inp.placeholder=item.ph; inp.autocomplete='off';
-      const btn=el('button',null,'&rarr;');
-      row.append(inp,btn); obStage.appendChild(row); inp.focus();
-      const submit=()=>{const v=inp.value.trim(); if(!v)return; tempP[item.key]=v; obStep++; askStep();};
-      btn.addEventListener('click',submit);
-      inp.addEventListener('keydown',e=>{if(e.key==='Enter')submit();});
-    } else {
-      const r=el('div','replies rise');
-      item.chips.forEach(c=>{
-        const b=el('button','chip',c);
-        b.addEventListener('click',()=>{tempP[item.key]=c.toLowerCase(); obStep++; askStep();});
-        r.appendChild(b);
-      });
-      obStage.appendChild(r);
+/* search */
+document.getElementById('searchbtn').addEventListener('click',()=>{
+  const q=prompt('Search what I hold:',searchQ);
+  if(q===null)return;searchQ=q;go(1);renderAllPane();
+});
+
+/* ============ settings ============ */
+function openSettings(){
+  const sh=document.getElementById('settingsheet'),p=document.getElementById('setpanel');
+  p.innerHTML='';
+  p.appendChild(el('h2',null,'Settings'));
+  p.appendChild(el('p',null,'<b>Make me sharper (free).</b> Get a key from Google AI Studio at <b>aistudio.google.com/apikey</b> — Google account, no card. With it I reason about your things and converse properly. Without it I still remember, time, and count honestly. The key never leaves this browser.'));
+  p.appendChild(el('label',null,'API key'));
+  const k=el('input');k.type='password';k.value=SET.gkey||'';k.placeholder='paste your key';p.appendChild(k);
+  p.appendChild(el('label',null,'Model (default gemini-3.1-flash-lite)'));
+  const md=el('input');md.type='text';md.value=SET.gmodel||'';md.placeholder='gemini-3.1-flash-lite';p.appendChild(md);
+  const r1=el('div','row');
+  const sv=el('button','btn primary','Save');
+  sv.addEventListener('click',()=>{
+    SET.gkey=k.value.trim()||null;
+    SET.gmodel=(md.value||'').replace(/["'`""'']/g,'').trim()||null;
+    store.set('keeper.settings',SET);sh.classList.remove('on');toast('Saved.');
+  });
+  const reach=el('button','btn','Let me reach you');
+  reach.addEventListener('click',async()=>{
+    if(typeof Notification==='undefined'){reach.textContent='Not supported here';return;}
+    const perm=await Notification.requestPermission();
+    reach.textContent=perm==='granted'?'I can reach you ✓':'Blocked in browser settings';
+    ACK.reachAsked=true;save();refreshSchedule();
+  });
+  r1.append(sv,reach);p.appendChild(r1);
+  p.appendChild(el('label',null,'Your anchor'));
+  const an=el('input');an.type='text';an.value=P?P.priority:'';p.appendChild(an);
+  an.addEventListener('change',()=>{P.priority=an.value.trim()||P.priority;store.set('keeper.profile',P);D.ai={};save();toast('Anchor updated.');});
+  p.appendChild(el('p',null,'<b>Demo levers</b> — testing only. Real behaviour follows your actual clock.'));
+  const r2=el('div','row');
+  const sh1=el('button','btn','Shift the hour');
+  sh1.addEventListener('click',()=>{override=MODES[(MODES.indexOf(override||mode)+1)%MODES.length];setModeUI(override);renderToday();});
+  const nd=el('button','btn','Skip to tomorrow');
+  nd.addEventListener('click',()=>{D=freshDay((D.dayN||0)+1);save();sh.classList.remove('on');renderAll();});
+  r2.append(sh1,nd);p.appendChild(r2);
+  const dz=el('div','row');dz.style.cssText='margin-top:26px;border-top:1px solid var(--line);padding-top:16px;';
+  const rs=el('button','btn ghost','Start over…');
+  rs.addEventListener('click',()=>{
+    dz.innerHTML='';
+    dz.appendChild(el('p',null,'This erases everything I know about you. No undo.'));
+    const yes=el('button','btn','Erase everything');
+    yes.addEventListener('click',()=>{['keeper.profile','keeper.intents','keeper.log','keeper.ack','keeper.day','keeper.settings','keeper.mem','keeper.carry','keeper.distillts','keeper.distilled'].forEach(x=>store.del(x));location.reload();});
+    const no=el('button','btn ghost','Keep my data');
+    no.addEventListener('click',()=>{dz.innerHTML='';dz.appendChild(rs);});
+    dz.append(yes,no);
+  });
+  dz.appendChild(rs);p.appendChild(dz);
+  p.appendChild(el('p',null,`keeper ${KEEPER_VERSION}`));
+  sh.classList.add('on');
+}
+document.getElementById('gearbtn').addEventListener('click',openSettings);
+
+/* ============ notifications ============ */
+function idbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open('keeper-idb',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function kvSet(k,v){try{const db=await idbOpen();return new Promise(res=>{const tx=db.transaction('kv','readwrite').objectStore('kv').put(v,k);tx.onsuccess=()=>res(1);tx.onerror=()=>res(0);});}catch(e){return 0;}}
+function timeFor(m){const H={morning:(P&&P.chrono==='evenings')?9.25:7.75,midday:13,evening:19.5,latenight:22.75}[m];
+  const t=new Date();t.setHours(Math.floor(H),Math.round((H%1)*60),0,0);return t.getTime();}
+function plain(h){const d=document.createElement('div');d.innerHTML=(h||'').replace(/<br>/g,' — ');return (d.textContent||'').replace(/\s+/g,' ').trim().slice(0,150);}
+let schedT=null,pageT=[];
+function refreshSchedule(){
+  clearTimeout(schedT);
+  schedT=setTimeout(async()=>{
+    if(!P)return;
+    const now=Date.now(),items=[];
+    for(const m of MODES){
+      const at=timeFor(m);if(at<=now)continue;
+      const rec=D.m[m];if(rec&&rec.status!=='pending')continue;
+      const body=lowDay()&&m==='midday'?'Low-tank day — nothing owed. Only if it’s kind to you.':plain(momentByVid(m,(rec&&rec.vid)||seedPick(variants(m),m).vid).text);
+      if(body)items.push({id:m+':'+D.dayN,at,body,fired:false});
     }
-  });
+    await kvSet('schedule',items);
+    pageT.forEach(t=>clearTimeout(t));pageT=[];
+    items.forEach(it=>pageT.push(setTimeout(async()=>{
+      if(document.hidden&&typeof Notification!=='undefined'&&Notification.permission==='granted'){
+        try{const reg=await navigator.serviceWorker.ready;reg.showNotification('keeper',{body:it.body,tag:it.id,icon:'./icon-192.png',badge:'./icon-192.png'});}catch(e){}
+      }
+      tick();
+    },Math.min(it.at-now,2147000000))));
+  },1200);
 }
 
-/* ================= settings ================= */
-const sheet=document.getElementById('sheet');
-document.getElementById('gearbtn').addEventListener('click', ()=>{
-  document.getElementById('gkey').value=SET.gkey||'';
-  document.getElementById('gmodel').value=SET.gmodel||'';
-  sheet.classList.remove('hidden');
-});
-document.getElementById('closesheet').addEventListener('click', ()=>sheet.classList.add('hidden'));
-document.getElementById('savesheet').addEventListener('click', ()=>{
-  /* keys are stored exactly as pasted — providers change formats, we don't police them */
-  SET.gkey=document.getElementById('gkey').value.trim()||null;
-  /* model is free text; strip quotes/smart-quotes/backticks and inner spaces so pasted names just work */
-  SET.gmodel=(document.getElementById('gmodel').value||'').replace(/["'`\u201c\u201d\u2018\u2019]/g,'').trim()||null;
-  store.set('keeper.settings',SET);
-  sheet.classList.add('hidden');
-  renderMind();
-});
-document.getElementById('shifthour').addEventListener('click', ()=>{
-  override=MODES[(MODES.indexOf(override||mode)+1)%MODES.length];
-  setModeUI(override);
-  if(P) renderNow();
-});
-document.getElementById('nextday').addEventListener('click', ()=>{
-  D=freshDay((D.dayN||0)+1); saveAll();
-  sheet.classList.add('hidden');
-  override=override||realMode();
-  if(P){ renderNow(); renderMind(); }
-});
-/* destructive action: demoted, two-step, auto-disarming */
-function mkResetBtn(){
-  const b=document.createElement('button');
-  b.className='chip quiet'; b.style.cssText='font-size:12px;opacity:.75;';
-  b.textContent='Start over\u2026';
-  b.addEventListener('click', armReset);
-  return b;
+/* ============ onboarding ============ */
+const obEl=document.getElementById('ob'),obStage=document.getElementById('obstage');
+const OB=[
+  {q:`I’m keeper. I carry things so your head doesn’t have to.<br>What should I call you?`,k:'name',ph:'your name'},
+  {q:t=>`${firstName(t.name)}. Good.<br>What matters most right now — the one thing?`,k:'priority',ph:'one thing'},
+  {q:()=>`When is there most life in you?`,k:'chrono',chips:['Mornings','Evenings']},
+  {q:()=>`Last one. What have you been avoiding?<br>Hand it over — I’ll hold it.`,k:'avoided',ph:'say it plainly'}
+];
+let obi=0;const tmp={};
+function obStep(){
+  obStage.innerHTML='';
+  if(obi>=OB.length){
+    P={name:tmp.name,priority:tmp.priority,chrono:tmp.chrono};store.set('keeper.profile',P);
+    addIntent({text:tmp.avoided,urgency:2,due:null});
+    obStage.appendChild(el('div','q',`That’s enough, ${firstName(P.name)}.<br><span style="font-size:17px;color:var(--dim);font-family:var(--sans);line-height:1.6;display:block;margin-top:14px">Type anything into the bar at the bottom — “call mum tomorrow”, “pay rent friday !” — and I’ll work out when. <b>Today</b> shows what’s actually on. <b>Everything</b> is all I hold. <b>Talk</b> is always open.</span>`));
+    const b=el('button','btn primary','Start');b.style.marginTop='26px';
+    b.addEventListener('click',()=>{obEl.classList.remove('on');boot();});
+    obStage.appendChild(b);return;
+  }
+  const it=OB[obi];
+  obStage.appendChild(el('div','q',typeof it.q==='function'?it.q(tmp):it.q));
+  if(it.chips){
+    const row=el('div','row');row.style.marginTop='24px';
+    it.chips.forEach(c=>{const b=el('button','btn',c);
+      b.addEventListener('click',()=>{tmp[it.k]=c.toLowerCase();obi++;obStep();});row.appendChild(b);});
+    obStage.appendChild(row);
+  }else{
+    const i=el('input');i.placeholder=it.ph;i.autocomplete='off';obStage.appendChild(i);
+    setTimeout(()=>i.focus(),100);
+    const go1=()=>{const v=i.value.trim();if(!v)return;tmp[it.k]=v;obi++;obStep();};
+    i.addEventListener('keydown',e=>{if(e.key==='Enter')go1();});
+    const b=el('button','btn primary','Next');b.style.marginTop='22px';
+    b.addEventListener('click',go1);obStage.appendChild(b);
+  }
 }
-let resetTimer=null;
-function armReset(){
-  const row=document.getElementById('dangerrow');
-  row.innerHTML='';
-  const warn=document.createElement('div');
-  warn.style.cssText='font-size:12px;color:var(--ink-dim);width:100%;line-height:1.5;margin-bottom:4px;';
-  warn.textContent='This erases everything I know about you — every held thing, every pattern, all of it. There is no undo.';
-  const yes=document.createElement('button'); yes.className='chip'; yes.textContent='Erase everything';
-  const no=document.createElement('button'); no.className='chip quiet'; no.textContent='Keep my data';
-  yes.addEventListener('click', ()=>{
-    ['keeper.profile','keeper.intents','keeper.log','keeper.ack','keeper.day','keeper.settings'].forEach(k=>store.del(k));
-    location.reload();
-  });
-  const disarm=()=>{ clearTimeout(resetTimer); row.innerHTML=''; row.appendChild(mkResetBtn()); };
-  no.addEventListener('click', disarm);
-  row.append(warn, yes, no);
-  clearTimeout(resetTimer);
-  resetTimer=setTimeout(disarm, 12000);
-}
-document.getElementById('dangerrow').appendChild(mkResetBtn());
-sheet.addEventListener('click', e=>{ if(e.target===sheet) sheet.classList.add('hidden'); });
 
-/* ================= boot ================= */
-if('serviceWorker' in navigator){
-  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+/* ============ lifecycle ============ */
+let lastOpen=Date.now();
+function tick(fromResume){
+  if(!P)return;
+  if(D.date!==new Date().toDateString()){
+    D=freshDay((D.dayN||0)+1);save();override=null;setModeUI(realMode());renderAll();return;
+  }
+  if(fromResume&&Date.now()-lastOpen>5*60000){sig('open');lastOpen=Date.now();}
+  if(override)return;
+  const m=realMode();if(m!==mode)renderToday();
 }
-document.getElementById('reachbtn').addEventListener('click', async ()=>{
-  const res=await enableReach();
-  ACK.reachAsked=true; saveAll();
-  document.getElementById('reachbtn').textContent =
-    res==='granted' ? 'I can reach you \u2713' :
-    res==='unsupported' ? 'Install to home screen first' : 'Blocked in browser settings';
-});
+setInterval(tick,30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick(true);});
+window.addEventListener('focus',()=>tick(true));
+
 function boot(){
   sig('open');
-  if(store.get('keeper.distilled')!==D.dayN) distillDay(D.dayN);   /* missed goodnight? consolidate on waking */
-  renderMind();
-  renderNow();
-  seedTalk();
-  requestAnimationFrame(()=>{ planes.scrollTo({left:planes.clientWidth, behavior:'auto'}); });
+  setModeUI(realMode());
+  if(store.get('keeper.distilled')!==D.dayN)distillDay(D.dayN);
+  renderAll();quickPlaceholder();refreshSchedule();
 }
-setModeUI(realMode());
-if(P){ boot(); }
-else { obOv.classList.remove('hidden'); askStep(); }
-
-/* app lifecycle: one tick handles midnight-while-open, hour changes, and resume */
-let lastOpenSig = Date.now();
-function tick(fromResume){
-  if(!P) return;
-  /* the day rolled over while the app stayed open */
-  if(D.date !== new Date().toDateString()){
-    D = freshDay((D.dayN||0)+1); saveAll();
-    override = null;
-    setModeUI(realMode());
-    renderNow(); renderMind();
-    return;
-  }
-  if(fromResume && Date.now()-lastOpenSig > 5*60000){ sig('open'); lastOpenSig=Date.now(); }
-  if(override) return;
-  const m = realMode();
-  if(m !== mode) renderNow();
-}
-setInterval(tick, 30000);
-document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) tick(true); });
-window.addEventListener('focus', ()=>tick(true));
-window.addEventListener('resize', ()=>{ const i=[...document.querySelectorAll('#dotsnav span')].findIndex(s=>s.classList.contains('on')); if(i>=0) planes.scrollTo({left:planes.clientWidth*i}); });
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if(P){boot();}else{obEl.classList.add('on');obStep();}
 </script>
 </body>
 </html>
